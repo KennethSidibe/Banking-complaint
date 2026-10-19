@@ -1,0 +1,264 @@
+Purpose of This Guide 
+
+This guide gives consultants enough banking-complaint domain context to make sensible requirements, data and workflow decisions. It is a training reference, not legal or regulatory advice. The supplied project specification and coach decisions remain authoritative for the exercise. 
+
+1. What Is a Complaint? 
+
+For this project, a complaint is an expression that a customer is dissatisfied with a banking product, service, transaction or interaction and expects investigation, explanation, correction or another response. A service request may ask for routine action without alleging dissatisfaction; the specification should keep the distinction visible. 
+
+2. Example Complaint Categories 
+
+• Fees: unexpected or disputed account, card or service fees. 
+
+• Card or transaction dispute: a purchase, transfer or transaction the customer does not recognize or contests. 
+
+• Digital banking: application, login, MFA or online-service problems. 
+
+• Service quality: delay, communication failure, repeated handoffs or unresolved requests. 
+
+• Mortgage servicing: payment allocation, statement or servicing concerns. 
+
+• Account access: inability to access an account or approved channel. 
+
+• A complaint may be ambiguous or span categories; the solution must preserve uncertainty and use human review when the taxonomy does not provide a safe single answer. 
+
+3. Complaint Lifecycle 
+
+Stage 
+
+Typical questions 
+
+Evidence 
+
+Intake 
+
+What happened? Who is affected? What outcome is requested? 
+
+Narrative, channel, date, identifiers and supplied documents 
+
+Triage 
+
+What category and urgency apply? Is information missing? 
+
+Taxonomy, explicit risk indicators and confidence/uncertainty 
+
+Investigation 
+
+What structured history and approved guidance are relevant? 
+
+Customer/account/complaint records plus policy/procedure documents 
+
+Recommendation 
+
+What does the evidence support? What remains unknown? 
+
+Structured findings, retrieved citations and limitations 
+
+Approval 
+
+Does a supervisor or specialist need to review the proposed action? 
+
+Escalation rule, evidence summary and approval record 
+
+Response and closure 
+
+What approved outcome was communicated and what remains open? 
+
+Decision, communication, status history and audit trail 
+
+4. Roles in the Guided Project 
+
+• Complaint Analyst: owns investigation work, validates evidence and prepares a recommendation. 
+
+• Supervisor/Reviewer: reviews escalated or sensitive cases and approves, rejects or returns a proposed action. 
+
+• Compliance or specialist function: may be represented as an escalation destination in scenarios, but is not simulated as an autonomous AI decision-maker. 
+
+• Customer: provides the complaint and may provide additional information; customer data in training is synthetic. 
+
+5. Structured Data and Document Knowledge 
+
+Information type 
+
+Examples 
+
+Preferred technique 
+
+Structured operational facts 
+
+Customer, account, complaint status, dates, counts and service requests 
+
+SQL, repositories and deterministic APIs 
+
+Unstructured approved guidance 
+
+Procedures, escalation matrix, fee guidance and support guides 
+
+RAG retrieval with metadata and citations 
+
+System actions 
+
+Create/update case, retrieve record, route approval 
+
+Typed API or MCP tool with authorization 
+
+Sensitive decision 
+
+Final approval, compensation, legal/regulatory judgment 
+
+Responsible human decision supported by evidence 
+
+6. Core Data Entities 
+
+• Customer: synthetic identity and segment information needed to connect records. 
+
+• Account: product/account context associated with a customer. 
+
+• Complaint: category, status, dates, channel, priority and links to relevant records. 
+
+• Complaint status history: time-ordered record of status changes. 
+
+• Service request: a related operational action or request. 
+
+• Policy document and chunk metadata: source ID, title, version, effective date, section and access label. 
+
+• Approval/audit event: who requested, approved, rejected or changed an action and when. 
+
+7. Classification, Extraction and Evidence 
+
+Classification assigns controlled labels such as category and urgency. Extraction identifies explicit facts such as identifiers, dates or amounts. Classification may use defined rules and uncertainty behavior; extraction must not invent missing values. Later AI-generated recommendations must distinguish structured facts, retrieved policy evidence and generated wording. 
+
+8. Escalation and Human Control 
+
+• High-priority or sensitive scenarios should be routed for human review according to the project specification and supplied escalation guidance. 
+
+• An AI system may summarize evidence and recommend a route; it must not silently approve a sensitive action. 
+
+• Denied or unavailable actions should produce a clear state, reason and next step. 
+
+• The audit trail should identify the evidence and human decision. 
+
+9. SQL, RAG, Tools and Agents 
+
+• Use SQL for exact counts, filters, joins, dates and operational facts. 
+
+• Use RAG to locate and cite relevant passages in approved documents. 
+
+• Use a typed tool/API for system actions or controlled retrieval. 
+
+• Use an agent only when the workflow benefits from selecting among approved tools, maintaining state or coordinating several bounded steps. 
+
+• Keep a human decision for sensitive outcomes. 
+
+10. Quality and Safety Principles 
+
+• Use synthetic or approved training data only. 
+
+• Do not commit secrets. 
+
+• Do not present generated content as a policy citation. 
+
+• Record missing evidence and uncertainty. 
+
+• Use least-privilege access and parameterized SQL. 
+
+• Preserve case-level evaluation evidence. 
+
+• Test normal, boundary, denied and dependency-failure scenarios. 
+
+• Make the solution reproducible and observable. 
+
+11. Example End-to-End Scenario 
+
+Training scenario: Maya Chen notices a card-not-present purchase she does not recognize. The example below is synthetic and demonstrates deterministic triage; the thresholds are project rules, not regulatory or bank policy. 
+
+11.1 Complaint received 
+
+Field 
+
+Synthetic value 
+
+How it is used 
+
+Complaint ID 
+
+CMP-2026-00481 
+
+Links workflow, evidence and audit events. 
+
+Customer / account 
+
+CUS-10492 / Visa ending 4421 
+
+Retrieves the permitted customer, account and transaction context. 
+
+Channel / received 
+
+Mobile app / 14 October 2026, 09:12 ET 
+
+Establishes source and triage start time. 
+
+Customer statement 
+
+“I do not recognize a $2,750 online electronics purchase from yesterday. My card is still with me.” 
+
+Provides the original narrative; the system must preserve it unchanged. 
+
+Transaction 
+
+CAD $2,750; card-not-present; merchant: Northstar Electronics; status: posted 
+
+Supports category, amount threshold and investigation. 
+
+Additional indicators 
+
+Customer denies authorization; card remains in possession; no travel note; no earlier complaint for this transaction 
+
+Supports explicit risk flags without inferring intent or liability. 
+
+Requested outcome 
+
+Stop further unauthorized use and investigate/reverse the charge if appropriate 
+
+Guides the analyst but does not authorize a final remedy. 
+
+ 
+
+11.2 Example urgency rules 
+
+Rule 
+
+Result 
+
+Reason 
+
+Any immediate safety, active account takeover, repeated unauthorized activity, or customer unable to secure access 
+
+Critical 
+
+Immediate human intervention and fraud/security routing are required. 
+
+Transaction amount ≥ CAD $2,500, or amount ≥ CAD $1,000 plus an explicit unauthorized/fraud indicator 
+
+High 
+
+Material exposure or combined risk signals require expedited review. 
+
+Transaction amount CAD $500–$2,499.99 with no critical indicator 
+
+Medium 
+
+Prompt analyst review is needed, but no immediate danger is stated. 
+
+Transaction amount below CAD $500 with no unauthorized-use, vulnerability or repeat-impact indicator 
+
+Standard 
+
+Normal queue handling is sufficient. 
+
+Required amount, transaction identity or authorization statement is missing 
+
+Needs information 
+
+Do not guess; request the missing fact or route to manual triage. 
+

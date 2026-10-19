@@ -1,0 +1,13 @@
+Sprint 1 is complete only when the complaint problem statement, personas, initial backlog, acceptance criteria, SQL schema, seed data, validated query pack, Python setup utility, and SQL/RAG decision matrix are complete, reviewed, and demonstrable.
+
+* All banking data and customer records are synthetic or approved for training use.
+
+* The repository structure is clear, with traceable commits and current documentation.
+
+* The prompt-based complaint intake prototype is tested against versioned examples and documented failure categories.
+
+* The SQL schema and seed data can be recreated reliably, and core queries return expected results.
+
+* Python utilities load, validate, and summarize complaint data with appropriate error handling and logging.
+
+* Each consultant can explain their contribution and how the Sprint 1 specification supports later API, RAG, and agentic development.

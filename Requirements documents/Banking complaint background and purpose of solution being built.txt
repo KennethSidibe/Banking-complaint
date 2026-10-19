@@ -1,0 +1,22 @@
+Business Background 
+
+A bank receives customer complaints through phone, branch, web and email channels. Each complaint may involve different products, events, documents and customer interactions. To investigate it, an analyst often needs to combine the customer’s narrative with structured records such as account details, complaint history and service requests, then find the relevant policy or procedure and decide what should happen next. This information is usually spread across systems and documents, which can make handling slow, inconsistent and difficult to audit. The project creates a guided digital assistant that brings the required information into one investigation experience. It helps the analyst understand the complaint, identify missing information, retrieve reliable evidence, prepare a recommendation and route sensitive decisions to a human reviewer. The assistant supports professional judgment; it does not replace the analyst or make final high-risk decisions. 
+
+Problem Statement 
+
+Complaint handling currently depends on repeated manual checks across structured operational data and unstructured policy documents. Analysts must determine which facts are relevant, whether information is missing, which policy applies and when a case should be escalated. The proposed solution will combine deterministic services for exact customer and complaint facts with retrieval-augmented generation for approved policy content. A controlled investigation workflow will then organize these inputs, show where each piece of evidence came from and help draft a recommendation. The design must clearly separate verified facts, retrieved policy evidence, system-generated analysis and human decisions so that a reviewer can understand, challenge and approve the proposed outcome. 
+
+Synthetic Example: What the Solution Will Look Like 
+
+The following example shows how the expected solution brings together users, structured data, policy documents, SQL, RAG, controlled tools, an agent workflow and human review. All names, identifiers, accounts and events are fictional. 
+
+Example Complaint 
+
+Complaint ID: CMP-2026-0042 
+Customer: Jordan Lee 
+Channel: Online banking 
+Category: Fee complaint 
+Complaint narrative: 
+“I was charged a $45 non-sufficient funds fee after a scheduled payment was processed. I deposited money the same morning and was told previously that the payment would not create a fee. I want the fee reversed and an explanation.” 
+
+The complaint contains useful information, but it does not prove when the deposit was posted, when the payment was processed, whether a previous fee reversal was provided or which policy applies. The solution must gather those facts before preparing a recommendation. 
