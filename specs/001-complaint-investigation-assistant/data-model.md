@@ -126,6 +126,7 @@ repository and checked by a validation query).
 | version | INTEGER | starts at 1; `(complaint_id, version)` unique |
 | proposed_action | TEXT | enum, see below |
 | body | TEXT | advisory text |
+| analysis_text | TEXT NULL | Output 2 `analysis_text`, shown under "System-generated analysis" in the summary |
 | cited_fact_ids, cited_chunk_ids | TEXT | JSON lists; every ID must exist in the evidence bundle |
 | unknowns | TEXT | JSON list |
 | confidence_statement | TEXT | required |

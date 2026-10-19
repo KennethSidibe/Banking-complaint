@@ -26,7 +26,9 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   and `docs/sprint-1-backlog.md`.
 - **Plan refreshed (2026-10-19)** for CL-003…CL-006: research R13–R16, intake_extraction table,
   queue/claim/reassign/reveal endpoints, review due times, quickstart S0, S11–S15.
-- **Not started**: tasks, any code, SQL schema, seed data, query pack, Python setup
+- **Done (tasks, 2026-10-19)**: `specs/001-…/tasks.md` — 100 tasks (T001–T100), tests included
+  (Constitution VIII). Build order: Setup → Foundational → US2 → US1 → US3 → US4 → US5 → US6.
+- **Not started**: any code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set. Nothing has been run or tested.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
   are not yet committed.
@@ -70,7 +72,7 @@ The active feature directory is recorded in `.specify/feature.json`.
    Plan already absorbs CL-003…CL-006.
 2. Review the plan's stack choices (SQLite + FTS5, FastAPI, Typer, Claude `claude-opus-5-5`
    behind a fake-able `LlmClient`, fixed workflow — no agent). See `research.md`.
-3. `/speckit-tasks`, then implement Sprint 1 Definition-of-Done items first (schema, seed data,
+3. `/speckit-implement` starting with the MVP (Phases 1–3 = Sprint 1 DoD): implement (schema, seed data,
    query pack, setup utility, SQL/RAG decision matrix).
 4. Later: specify feature 002 (customer-facing intake).
 
