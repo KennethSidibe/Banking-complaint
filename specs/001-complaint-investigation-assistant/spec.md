@@ -27,6 +27,24 @@ reviewer can understand, challenge and approve the proposed outcome.
 The assistant supports professional judgment; it does not replace analysts or supervisors and
 never contacts customers directly.
 
+## Clarifications
+
+### Session 2026-10-19
+
+- Q: Should the Sprint 1 "prompt-based complaint intake prototype" be part of this feature as a
+  staff-facing step that extracts structured fields from the narrative? → A: Yes — in 001,
+  staff-facing; extracts fields, flags missing ones (never invents), evaluated on a versioned
+  example set.
+- Q: How does a complaint get assigned to a Complaint Analyst? → A: Analysts claim from an
+  unassigned queue sorted by urgency (Critical/High first); Supervisors can reassign; claims and
+  reassignments are audited.
+- Q: Who may see a customer's unmasked personal data, and how? → A: Masked by default
+  everywhere; only the assigned analyst may reveal a single field on demand with a reason, each
+  reveal audited; never unmasked in drafts or in content sent to the language model.
+- Q: Should review requests have response-time targets by urgency, with overdue cases flagged?
+  → A: Yes — Critical within 1 business hour, High within 1 business day; overdue cases are
+  flagged and pinned to the top of the Supervisor queue; no automatic escalation.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Evidence-separated case summary (Priority: P1)
@@ -212,6 +230,13 @@ approved decision, masks personal data not needed for the reply, and is not sent
   and marked contradictory; neither is chosen silently.
 - No policy passage is relevant: the summary states "no applicable approved policy found" and the
   recommendation cannot cite policy.
+- The narrative states an amount that differs from the transaction record (e.g. "$45" vs a
+  $48 fee): both values are shown — the narrative value as extracted, the record value as a
+  verified fact — and marked contradictory.
+- A Critical complaint arrives at 16:45 ET on a Friday: its review is due at 09:45 ET the next
+  Monday (business-hour clock), and it is flagged Overdue from then if still undecided.
+- Two analysts claim the same complaint at the same moment: exactly one claim succeeds; the other
+  sees "already claimed" and the complaint stays with the first.
 - The customer's request is a routine service request, not a complaint: it is labelled as such and
   not pushed through the complaint workflow.
 - The workflow exceeds its time limit or a dependency fails mid-run: partial results are kept,
@@ -236,6 +261,15 @@ approved decision, masks personal data not needed for the reply, and is not sent
   complaint identifier. Customer-facing online submission (prompting the customer for missing
   fields before submit and issuing a ticket ID, US-002.1–3) is a separate intake feature and is
   not part of this one.
+- **FR-005a**: System MUST provide a staff-facing intake extraction step that reads the
+  narrative and extracts: customer and account identifiers, transaction date(s), amount(s) and
+  currency, requested outcome, and any authorization / card-possession statement. Each
+  extracted value MUST quote the narrative span it came from; values not present in the
+  narrative MUST be recorded as missing, never inferred. Extraction results feed triage
+  (FR-016, FR-017) and missing-information detection (FR-011).
+- **FR-005b**: The intake extraction step MUST be evaluated against a versioned set of synthetic
+  example narratives with expected fields, and failures MUST be reported by category
+  (e.g. missed field, wrong value, invented value).
 
 **Evidence gathering**
 
@@ -259,9 +293,15 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **FR-013**: System MUST produce a case summary with four labelled sections: verified facts,
   retrieved policy evidence, system-generated analysis and human decisions.
 - **FR-014**: Every verified fact MUST show the record it came from.
-- **FR-015**: System MUST mask customer personal data (e.g. full account numbers shown as last
-  four digits; contact details hidden) in summaries and drafts unless the item is required for
-  the case.
+- **FR-015**: System MUST mask customer personal data by default in every view, summary and
+  draft: account and card numbers shown as last four digits, email and phone hidden, date of
+  birth reduced to year.
+- **FR-015a**: Only the analyst assigned to the complaint MAY reveal a single masked field, one
+  field per request, with a mandatory reason; each reveal MUST be recorded in the audit history
+  (who, which field, when, reason). Supervisors, Delivery Reviewers and unassigned analysts
+  MUST NOT be able to reveal fields.
+- **FR-015b**: Unmasked values MUST NEVER appear in drafts or in any content sent to the
+  language model.
 
 **Triage**
 
@@ -291,6 +331,10 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **FR-025**: While a review is pending, System MUST block any step that would finalize the case.
 - **FR-026**: Supervisors MUST be able to approve, reject or request changes, with a reason
   required for reject and request changes.
+- **FR-026a**: Each review request MUST carry a due time: Critical = 1 business hour, High = 1
+  business day, other urgencies = no target. Business hours are Monday–Friday 09:00–17:00 ET
+  (project rule). The Supervisor queue MUST list overdue reviews first with an "Overdue" flag,
+  then by due time. The system MUST NOT auto-escalate or auto-decide overdue reviews.
 - **FR-027**: System MUST deny self-approval by the assistant or by the analyst who submitted the
   proposal, with a clear reason and next step.
 - **FR-028**: If required evidence, policy or a service is unavailable, System MUST stop, produce
@@ -304,9 +348,18 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **FR-031**: System MUST record every data access, recommendation version, review request,
   decision, denial and status change with actor, time, evidence referenced and reason.
 - **FR-032**: Audit records MUST NOT be editable or deletable by any user.
-- **FR-033**: Access to cases MUST be restricted by role: Complaint Analyst (assigned cases),
-  Supervisor (cases routed for review), Delivery Reviewer (read-only access to cases, audit
-  history and evaluation evidence).
+- **FR-033**: Access to cases MUST be restricted by role: Complaint Analyst (cases assigned to
+  them, plus the unassigned queue's list view), Supervisor (cases routed for review, plus all
+  cases for reassignment), Delivery Reviewer (read-only access to cases, audit history and
+  evaluation evidence).
+- **FR-034**: Unassigned complaints MUST appear in a shared queue ordered by urgency (Critical,
+  High, Needs information, Medium, Standard), then by received time (oldest first). The queue
+  shows only complaint ID, category, urgency, channel and received time — no narrative or
+  personal data until claimed.
+- **FR-035**: An analyst MUST be able to claim an unassigned complaint; a complaint has at most
+  one assigned analyst, and a second concurrent claim MUST fail with "already claimed".
+- **FR-036**: A Supervisor MUST be able to reassign a complaint to another analyst with a
+  reason. Claims and reassignments MUST be recorded in the audit history.
 
 ### Key Entities
 
@@ -314,7 +367,10 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **Account**: product/account context belonging to one customer; may have transactions.
 - **Transaction**: amount, currency, date, merchant, channel (e.g. card-not-present), status.
 - **Complaint**: identifier, narrative (immutable), channel, received time, category(ies),
-  urgency, status, requested outcome; links to customer, account(s) and transactions.
+  urgency, status, requested outcome, assigned analyst (nullable until claimed); links to
+  customer, account(s) and transactions.
+- **Intake Extraction**: per complaint, each extracted field (identifiers, dates, amounts,
+  requested outcome, authorization statement) with its source narrative span, or marked missing.
 - **Service Request**: routine operational request linked to a customer; distinct from a
   complaint.
 - **Complaint Status History**: time-ordered status changes for a complaint.
@@ -324,8 +380,9 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **Recommendation**: versioned advisory text, proposed next action, cited evidence, unknowns,
   confidence statement.
 - **Review Request / Decision**: proposed action, reviewer, decision (approve/reject/request
-  changes), reason, time.
-- **Audit Event**: actor, action, time, evidence referenced, reason; append-only.
+  changes), reason, time, due time (by urgency), overdue flag.
+- **Audit Event**: actor, action, time, evidence referenced, reason; append-only. Includes
+  claims, reassignments and personal-data field reveals.
 
 ## Success Criteria *(mandatory)*
 
@@ -349,6 +406,13 @@ approved decision, masks personal data not needed for the reply, and is not sent
 - **SC-009**: 100% of actions in evaluation runs appear in the audit history with actor and time.
 - **SC-010**: Analysts reviewing the evaluation cases rate at least 80% of case summaries as
   "usable without re-checking source systems".
+- **SC-011**: On the versioned intake example set, at least 90% of expected fields are
+  extracted correctly, and 0 values are invented (every extracted value is traceable to a
+  narrative span).
+- **SC-012**: 0 unmasked personal-data values appear in drafts or language-model inputs across
+  the evaluation set, and 100% of field reveals have an audit record with a reason.
+- **SC-013**: In evaluation scenarios with simulated time, 100% of Critical and High reviews
+  past their due time are flagged "Overdue" and shown above all non-overdue reviews.
 
 ## Assumptions
 

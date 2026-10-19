@@ -16,11 +16,20 @@ never makes final high-risk decisions or contacts customers. All data is synthet
 - **Done**: Constitution v1.0.0 (`.specify/memory/constitution.md`) and the feature spec
   `specs/001-complaint-investigation-assistant/spec.md` (6 user stories, FR-001–FR-033,
   SC-001–SC-010). Quality checklist passes. No open clarification markers.
-- **Not started**: plan, tasks, any code, SQL schema, seed data, query pack, Python setup
+- **Done (plan)**: `specs/001-…/plan.md`, `research.md` (decisions R1–R12 + SQL/RAG matrix),
+  `data-model.md` (tables, state machine, urgency/evidence rules), `contracts/` (HTTP API, CLI,
+  LLM outputs), `quickstart.md` (setup + scenarios S1–S10 + eval). Constitution check: PASS.
+- **Done (clarify, 2026-10-19)**: 4 clarifications (CL-003…CL-006) integrated into spec
+  (FR-005a/b, FR-015a/b, FR-026a, FR-034–036, SC-011–013). Supporting docs in `specs/001-…/`:
+  `clarification_log.md`, `alignment_notes.md`, `personas.md`, `current_state_journey.md`,
+  `assisted_journey.md`. Coach task (US-001/US-002 backlog) in `docs/business-problem-summary.md`
+  and `docs/sprint-1-backlog.md`.
+- **Plan refreshed (2026-10-19)** for CL-003…CL-006: research R13–R16, intake_extraction table,
+  queue/claim/reassign/reveal endpoints, review due times, quickstart S0, S11–S15.
+- **Not started**: tasks, any code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set. Nothing has been run or tested.
-- The Sync Impact Report HTML comment at the top of the constitution should be removed before
-  committing.
-- `.claude/`, `.specify/`, `specs/` and this file are uncommitted on branch `user-stories-backlog`.
+- Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
+  are not yet committed.
 
 ## 3. How to run it
 
@@ -49,13 +58,18 @@ The active feature directory is recorded in `.specify/feature.json`.
   (Constitution Principle V says SQL for exact facts, RAG for policy).
 - **"Out of scope on 2/100 claims"** applies only to irrelevant-data retrieval (SC-005);
   unauthorized access and self-approval are zero tolerance (SC-006).
+- **No autonomous agent** for 001: the flow is fixed, so a code-controlled state machine is used
+  (research R6). **SQLite FTS5/BM25** instead of embeddings for policy retrieval (R3).
+  **`LLM_PROVIDER=fake`** must keep everything runnable offline and in tests.
 - **Old tasks.md discarded** — it will be regenerated from the new spec.
 - Urgency thresholds are project rules from the domain guide, not real bank policy.
 
 ## 6. Next steps
 
-1. Review the spec with the team/coach; optionally run `/speckit-clarify`.
-2. `/speckit-plan` — pick database engine and Python libraries; include the constitution check.
+1. Review `docs/` backlog + open assumptions CL-A01…A06 (clarification_log.md) with the coach.
+   Plan already absorbs CL-003…CL-006.
+2. Review the plan's stack choices (SQLite + FTS5, FastAPI, Typer, Claude `claude-opus-5-5`
+   behind a fake-able `LlmClient`, fixed workflow — no agent). See `research.md`.
 3. `/speckit-tasks`, then implement Sprint 1 Definition-of-Done items first (schema, seed data,
    query pack, setup utility, SQL/RAG decision matrix).
 4. Later: specify feature 002 (customer-facing intake).
