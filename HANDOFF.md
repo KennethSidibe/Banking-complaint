@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-10-19_
+_Last updated: 2026-10-20_
 
 ## 1. What this project is
 
@@ -28,6 +28,9 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   queue/claim/reassign/reveal endpoints, review due times, quickstart S0, S11–S15.
 - **Done (tasks, 2026-10-19)**: `specs/001-…/tasks.md` — 100 tasks (T001–T100), tests included
   (Constitution VIII). Build order: Setup → Foundational → US2 → US1 → US3 → US4 → US5 → US6.
+- **Done (ERD, 2026-10-20)**: `specs/001-…/erd.png` (+ `erd.svg` source) — simple crow's-foot ERD
+  of the 16 persisted tables in `data-model.md` (key columns only, not every field). Drawn by a
+  throwaway script; if `data-model.md` changes, the ERD must be redrawn by hand or regenerated.
 - **Not started**: any code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set. Nothing has been run or tested.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
