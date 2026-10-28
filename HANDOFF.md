@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-10-20_
+_Last updated: 2026-10-26_
 
 ## 1. What this project is
 
@@ -31,14 +31,58 @@ never makes final high-risk decisions or contacts customers. All data is synthet
 - **Done (ERD, 2026-10-20)**: `specs/001-…/erd.png` (+ `erd.svg` source) — simple crow's-foot ERD
   of the 16 persisted tables in `data-model.md` (key columns only, not every field). Drawn by a
   throwaway script; if `data-model.md` changes, the ERD must be redrawn by hand or regenerated.
-- **Not started**: any code, SQL schema, seed data, query pack, Python setup
-  utility, SQL/RAG decision matrix, evaluation set. Nothing has been run or tested.
+- **Done (study guide, 2026-10-23)**: `docs/sql-study-guide.md` — trainee study notes + solved
+  MySQL 8 queries for the 16 exercise questions (Basic 1–8, Join 1–4, Advanced 1–4). Written by a
+  writer agent, approved by a critic agent after 2 rounds. **Queries never run against a DB.**
+  The exercise DB (MySQL, `priority`, `date_closed`, `new_status`, `history_id`) differs from
+  `data-model.md`; the guide flags assumed names (`full_name`, `product_type`, `complaint_account`,
+  `changed_at`) in a "check yours" box.
+- **Done (Exercise 2.4.1 Python analysis, 2026-10-26)**: `deliverables/complaint_analysis/` —
+  `complaint_analysis.py` (~215 lines, plain student style: a few simple functions
+  `read_csv` / `count_missing` / `clean_rows` / `make_db` / `run_queries` / `write_csv` /
+  `write_summary` / `main`, f-strings, no classes, type hints, docstrings or logging. The user
+  rejected both the polished version and a flat no-function script; keep it at this level):
+  csv load + validation → `sqlite3` builds `output/complaints.db` → raw SQL via SQLAlchemy
+  `text()` → `output/complaint_analysis_output.csv` + `output/complaint_analysis_summary.md`.
+  `output/failure_test_results.md` is **hand-written** from real runs of 4 cases (missing file,
+  missing column, xlsx-as-csv, incomplete rows; fixtures `data/test_*.csv`).
+  **Run on the real course extract** (120 complaints, 0 skipped; Mortgage Servicing highest at
+  25.8%; 34 closed, mean 10.1 / median 9 days) — figures match an independent recount from the
+  original workbook. `complaint_analysis_requirements.md` and the 2.2.2 metric definitions are
+  still not in the repo. Not committed; PR not opened.
+- **2.4.1 restart (2026-10-26)**: the user is starting the exercise over and writing it themselves
+  in the empty `deliverables/complaint_analysis/complaint_analysis_2.py`.
+  `docs/exercise-2-4-1-explained.md` is a plain-English explanation of the PDF
+  (`exercices/Exercise_2_4_1_Python_Analysis.pdf`): inputs, the 4 steps, deliverables, submission
+  and open questions. Key reading: the PDF puts DB access in 2.4.2, so 2.4.1 is about file
+  handling and validation, with sqlite3 optional.
+- **Learning aid (2026-10-27)**: `layered-architecture-demo/` is a standalone teaching app,
+  **not a course deliverable**, so it does not follow the plain-draft style rule. It shows the
+  Presentation → Business → Persistence → Database diagram using complaint rules (8-week FCA
+  deadline, priority rules, duplicate check, supervisor sign-off to close HIGH). It has two front
+  ends (`presentation/cli.py`, and `presentation/web.py` serving the browser UI
+  `presentation/static/index.html`) that share one `business/complaint_service.py`. The UI animates
+  each request's trace lines (sent back in every `/api/*` JSON response) across the 4 layers.
+  Run `python3 main.py web` (port 8000) or `python3 main.py --trace demo` from that folder;
+  the UI was API-tested with curl but **never viewed in a browser by Claude** (no Chrome here); tests are `python3 -m unittest -v` (10 pass).
+  It uses stdlib only, and its `database/complaints.db` is gitignored. Not committed.
+- **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
+  utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
   are not yet committed.
 
 ## 3. How to run it
 
-There is nothing runnable yet. Spec Kit workflow commands (Claude Code slash commands):
+Exercise 2.4.1 analysis (system Python 3.14 has no SQLAlchemy; use the repo venv):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r deliverables/complaint_analysis/requirements.txt
+cd deliverables/complaint_analysis
+../../.venv/bin/python complaint_analysis.py [CSV_FILE] [OUT_DIR]   # defaults data/complaints.csv, output
+```
+
+Exit code 1 + `ERROR:` line on bad input; skipped rows print `WARNING:` and exit 0. Paths are
+relative to the current directory, so run it from `deliverables/complaint_analysis/`. Feature 001 itself has nothing runnable yet. Spec Kit workflow commands (Claude Code slash commands):
 `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
 The active feature directory is recorded in `.specify/feature.json`.
 
@@ -68,9 +112,17 @@ The active feature directory is recorded in `.specify/feature.json`.
   **`LLM_PROVIDER=fake`** must keep everything runnable offline and in tests.
 - **Old tasks.md discarded** — it will be regenerated from the new spec.
 - Urgency thresholds are project rules from the domain guide, not real bank policy.
+- **2.4.1 row policy**: rows missing complaint_id/customer_id/category/status/created_date, with a
+  non-ISO `created_date`, or a duplicate id are skipped (excluded everywhere). CLOSED rows without
+  a `resolved_date` (or resolved before created) are kept but left out of resolution days. % uses
+  rows used as the denominator.
+- **2.4.1 style**: the user rejected an earlier, larger version (logging, dataclasses, built-in
+  test runner, CLI flags) as "too AI-generated". Keep the script short and plain, no comments.
 
 ## 6. Next steps
 
+0. 2.4.1: check the definitions in the summary against 2.2.2, then commit on a feature
+   branch and open the PR "[Consultant name] Read and Analyze Complaint Data with Python (Week 2)".
 1. Review `docs/` backlog + open assumptions CL-A01…A06 (clarification_log.md) with the coach.
    Plan already absorbs CL-003…CL-006.
 2. Review the plan's stack choices (SQLite + FTS5, FastAPI, Typer, Claude `claude-opus-5-5`
@@ -81,6 +133,19 @@ The active feature directory is recorded in `.specify/feature.json`.
 
 ## 7. Traps
 
+- The course "complaints.csv" was really an **Excel workbook** (`file` says "Microsoft Excel
+  2007+"); the script stops with "is not a csv text file (is it an excel file?)". The original is
+  kept as `deliverables/complaint_analysis/data/complaints.xlsx`; `complaints.csv` was converted
+  once with openpyxl (installed in `.venv`, not a script dependency), dates as YYYY-MM-DD. Headers
+  are `date_opened`/`date_closed` and statuses title case incl. `In Review` — handled by `RENAME`
+  and `upper().replace(" ", "_")` in the script.
+- `complaint_analysis_summary.md` is generated by the script (edit the script, not the file).
+  `failure_test_results.md` is hand-written — re-run the 4 cases and update it if behaviour changes.
+- Looping `for args in "a b" ...; python script.py $args` in zsh passes one argument (no word
+  splitting) — run the cases one by one.
 - In zsh, `echo ===TEXT` fails with "==TEXT not found" (`=` expansion). Use `echo '---'`.
+- The exercise database is **not** the `data-model.md` schema: it uses `priority` (not `urgency`),
+  has `complaint.date_closed`, and history uses `new_status`/`history_id`. Don't write exercise SQL
+  from `data-model.md` columns (`urgency`, `channel`, `narrative`, `segment`) — `Unknown column` errors.
 - The two example complaint IDs in the requirements use different digit counts
   (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
