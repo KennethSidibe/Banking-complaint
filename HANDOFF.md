@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-10-26_
+_Last updated: 2026-10-29_
 
 ## 1. What this project is
 
@@ -66,6 +66,14 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   Run `python3 main.py web` (port 8000) or `python3 main.py --trace demo` from that folder;
   the UI was API-tested with curl but **never viewed in a browser by Claude** (no Chrome here); tests are `python3 -m unittest -v` (10 pass).
   It uses stdlib only, and its `database/complaints.db` is gitignored. Not committed.
+- **In progress (branch `sprint-2`, 2026-10-29)**: `app/` — FastAPI app on the course MySQL DB
+  (`app/database/databaseManager.py` builds the engine from `app/secrets/.env.dev`; never read that
+  file). The user is converting `app/models/models.py` from dataclasses to SQLAlchemy 2.0 ORM models
+  **themselves** (guide, don't write, unless asked). `ComplaintStatusHistory` and `Employee` were
+  written by Claude on request; `Customer`, `Account`, `Complaint` are the user's and still have
+  errors (see Traps). `app/models/Enums.py` stays: `SqlEnum(..., values_callable=getValues)` wraps
+  those enums. `complaintRepositories.py` still uses raw `text()` SQL; next it moves to
+  `select(Model)` + `Session`. The models were never imported or run.
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
@@ -147,5 +155,10 @@ The active feature directory is recorded in `.specify/feature.json`.
 - The exercise database is **not** the `data-model.md` schema: it uses `priority` (not `urgency`),
   has `complaint.date_closed`, and history uses `new_status`/`history_id`. Don't write exercise SQL
   from `data-model.md` columns (`urgency`, `channel`, `narrative`, `segment`) — `Unknown column` errors.
+- `app/` models: the real MySQL tables (checked 2026-10-29 with `sqlalchemy.inspect`) use
+  VARCHAR(50) ids, VARCHAR(100) names, and plain VARCHAR columns for enums (not MySQL ENUM). Stored
+  enum text is the **value** (`Retail`, `Analyst`), so `values_callable=getValues` is needed. Pass
+  the function `getValues`, not `getValues(SomeEnum)`, which is a list and fails at import. Use
+  `mapped_column("snake_name", ...)` so camelCase attributes map to the snake_case columns.
 - The two example complaint IDs in the requirements use different digit counts
   (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
