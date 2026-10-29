@@ -7,6 +7,10 @@ from sqlalchemy import URL, create_engine, text
 ENV_FILE = Path(__file__).parent.parent / "secrets" / ".env.dev"
 load_dotenv(ENV_FILE)
 
+
+"""
+    Connection setting to database
+"""
 url = URL.create(
     "mysql+pymysql",
     username=os.getenv("DB_USER"),
