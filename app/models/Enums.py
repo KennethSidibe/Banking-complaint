@@ -36,9 +36,6 @@ class ComplaintStatus(str, Enum):
     UNDER_REVIEW = "UNDER_REVIEW"
     CLOSED = "CLOSED"
 
-    def canMoveTo(self, newStatus: "ComplaintStatus") -> bool:
-        return newStatus in allowedStatusTransition[self]
-
 allowedStatusTransition = {
     ComplaintStatus.OPEN : {ComplaintStatus.IN_PROGRESS},
     ComplaintStatus.IN_PROGRESS : {ComplaintStatus.UNDER_REVIEW},
