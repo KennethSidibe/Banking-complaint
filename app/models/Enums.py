@@ -28,7 +28,7 @@ class ComplaintPriority(str, Enum):
     LOW = "Low"
     MEDIUM = "Medium"
     HIGH = "High"
-    CRITICAL = "CRITICAL"
+    CRITICAL = "Critical"
 
 class ComplaintStatus(str, Enum):
     OPEN = "OPEN"
