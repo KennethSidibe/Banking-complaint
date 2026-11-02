@@ -75,11 +75,10 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   those enums. `complaintRepositories.py` still uses raw `text()` SQL; next it moves to
   `select(Model)` + `Session`. `app/tests/testModels.py` (unittest, 16 tests: per model load all rows, check an enum column's
   type, reject a wrong enum value) — run from `app/` with `python -m unittest tests.testModels -v`
-  (venv active; `tests/` has no `__init__.py`, works as a namespace package). As of 2026-10-30:
-  12 pass, 4 error on real model bugs the user is fixing themselves: `Account.accountType` lacks the
-  `"account_type"` column name, and `ComplaintPriority.CRITICAL` is `"CRITICAL"` but the DB stores
-  `"Critical"`. Not caught by tests: `Account.accountNumber` has `ForeignKey("customer.account_number")`,
-  a column that does not exist (it is not a FK at all).
+  (venv active; `tests/` has no `__init__.py`, works as a namespace package). As of 2026-11-02:
+  all 16 pass (every `SqlEnum` column now passes its column name, e.g. `"account_type"`; `Complaint` now has
+  `channel` (`ComplaintChannel`) and `complaintText`). Not caught by tests: `Account.accountNumber` has
+  `ForeignKey("customer.account_number")`, a column that does not exist (it is not a FK at all).
 - **Exercise 3.1.2 service layer (started 2026-10-30)**: brief in `exercices/Exercise_3_1_2_Service_Layer.pdf`
   (deliverables: ComplaintService using repositories, fake repositories injectable, tests on status and
   creation rules, refactoring notes). Pattern agreed: repository and service are classes; the repository
@@ -102,8 +101,19 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   `ComplaintStatusHistoryService` (class renamed to PascalCase; `getComplaintStatusHistory`,
   `getHistoryForComplaint`, `addComplaintStatusHistory`: `oldStatus=None` only allowed with `OPEN`,
   otherwise checks `allowedStatusTransition`; `changedBy` required; commits). Smoke-tested with a fake
-  repo only: **never run against the real DB, no unit tests yet, not wired into
-  `ComplaintService.updateComplaintStatus`** (TODO there still open).
+  repo only at first. Later the same day it was wired in: `ComplaintService.__init__(complaintRepository,
+  complaintStatusHistoryService)` and `updateComplaintStatus(complaintId, newStatus, changedBy, comments=None)`
+  writes the history row after the status update. `tests/testComplaintService.py` got a fake history repo
+  and 2 history tests (49 tests pass in total). Verified on the real DB (CMP001 OPEN→IN_PROGRESS) inside an
+  outer transaction that was rolled back; DB unchanged. Both repos must get the **same Session** so the
+  status change and the history row commit together.
+  Also 2026-11-02 (Claude, on request): `CustomerRepository.addCustomer`, `ComplaintRepository.addComplaint`
+  (both `session.add`, no commit), new `repositories/employeeRepository.py` (`EmployeeRepository`: get by id,
+  get all, get by role, `addEmployee`, `commitChanges`) and `services/employeeService.py` filled in
+  (`getAllEmployees`, `getEmployee`, `getEmployeesByRole`, `addEmployee` rejects duplicate ids, `isAnalyst`;
+  the stub's `getAllComplaints`/`getComplaint` names were copy-paste and were renamed). Verified on the real
+  DB inside a rolled-back session: addCustomer/addEmployee/getters/service errors work, DB unchanged.
+  **`addComplaint` fails on the real DB** (see Traps); 31 existing tests still pass; no new unit tests yet.
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
@@ -190,5 +200,15 @@ The active feature directory is recorded in `.specify/feature.json`.
   enum text is the **value** (`Retail`, `Analyst`), so `values_callable=getValues` is needed. Pass
   the function `getValues`, not `getValues(SomeEnum)`, which is a list and fails at import. Use
   `mapped_column("snake_name", ...)` so camelCase attributes map to the snake_case columns.
+- The real `complaint` table has NOT NULL `channel` (values `Phone`/`Email`/`Branch`/`Web`) and
+  `complaint_text`, plus nullable `account_id`; the `Complaint` model has none of them, so inserting a
+  complaint fails with `(1364, "Field 'channel' doesn't have a default value")`. Reading works. Real
+  `customer` also has `phone_number` and `date_created` (nullable, not in the model).
+- `ComplaintRepository.updateStatus` uses an ORM `update()`, which also changes the `complaint` object
+  already loaded in the Session. Read `complaint.status` **before** calling it if you need the old value
+  (done in `updateComplaintStatus`), or the history row gets old == new.
+- To test code that calls `commit()` against the real DB without saving: open `conn = engine.connect()`,
+  `outer = conn.begin()`, `Session(bind=conn, join_transaction_mode="create_savepoint")`, then
+  `outer.rollback()` at the end.
 - The two example complaint IDs in the requirements use different digit counts
   (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
