@@ -6,4 +6,4 @@ router = APIRouter(prefix="/complaints", tags=["complaints"])
 
 @router.get("/")
 def listComplaints(conn = Depends(getConnection)):
-    return complaintService.getAllComplaints(conn)
+    print()
