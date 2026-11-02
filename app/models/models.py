@@ -1,6 +1,6 @@
 
 
-from models.Enums import CustomerSegment, AccountStatus, AccountType, ComplaintCategory, ComplaintPriority, ComplaintStatus, EmployeeRole
+from models.Enums import CustomerSegment, AccountStatus, AccountType, ComplaintCategory, ComplaintPriority, ComplaintStatus, EmployeeRole, ComplaintChannel
 from datetime import datetime
 from sqlalchemy import String, Integer, DateTime, Text, ForeignKey, Enum as SqlEnum
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -35,6 +35,7 @@ class Customer(Base):
     firstName: Mapped[str] = mapped_column("first_name", String(50), nullable=False)
     lastName: Mapped[str] = mapped_column("last_name", String(50), nullable=False)
     segment: Mapped[CustomerSegment] = mapped_column(
+        "segment",
         SqlEnum(CustomerSegment, values_callable=getValues),
         nullable=False
     )
@@ -61,13 +62,16 @@ class Account(Base):
     accountId : Mapped[str] = mapped_column("account_id", String(20), primary_key=True)
     customerId: Mapped[str] = mapped_column("customer_id", String(20), ForeignKey("customer.customer_id"))
     accountType: Mapped[AccountType] = mapped_column(
+        "account_type",
         SqlEnum(
             AccountType, 
             values_callable=getValues),
             nullable=False
         )
     accountNumber: Mapped[str] = mapped_column("account_number", String(20), ForeignKey("customer.account_number"))
-    status: Mapped[AccountStatus] = mapped_column( SqlEnum(
+    status: Mapped[AccountStatus] = mapped_column(
+        "status",
+        SqlEnum(
         AccountStatus,
         values_callable=getValues),
         nullable=False
@@ -108,23 +112,35 @@ class Complaint(Base):
     customerId: Mapped[str] = mapped_column("customer_id", String(20), ForeignKey("customer.customer_id"))
     receivedAt: Mapped[str] = mapped_column("received_at", DateTime, default=datetime.now) 
     category: Mapped[ComplaintCategory] = mapped_column(
+        "category",
         SqlEnum(ComplaintCategory,
                 values_callable=getValues),
         nullable=False
     )
     priority: Mapped[ComplaintPriority] = mapped_column(
+        "priority",
         SqlEnum(ComplaintPriority, values_callable=getValues),
         nullable=False
     )
     status: Mapped[ComplaintStatus] = mapped_column(
+        "status",
         SqlEnum(ComplaintStatus, values_callable=getValues),
         nullable=False
     )
+    channel:Mapped[ComplaintChannel] = mapped_column(
+        "channel",
+        SqlEnum(ComplaintChannel, values_callable=getValues),
+        nullable=False
+    )
+    complaintText:Mapped[str] = mapped_column(
+        "complaint_text", 
+        Text(),
+        nullable=False)
     assignedAnalystId: Mapped[str] = mapped_column(
          "assigned_analyst_id", 
          String(20), 
          ForeignKey("employee.employee_id"),
-         )
+        )
 
 """
     column held by model:
