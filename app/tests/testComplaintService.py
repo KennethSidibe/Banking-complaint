@@ -3,6 +3,7 @@ import unittest
 from models.models import Complaint
 from models.Enums import ComplaintCategory, ComplaintPriority, ComplaintStatus
 from services.complaintService import ComplaintService
+from services.complaintStatusHistoryService import ComplaintStatusHistoryService
 
 # Fake repository: keeps complaints in a dict instead of the database
 class FakeComplaintRepository:
@@ -39,11 +40,28 @@ class FakeComplaintRepository:
     def commitChanges(self):
         self.committed = True
 
+# Fake history repository: keeps history rows in a list
+class FakeComplaintStatusHistoryRepository:
+
+    def __init__(self):
+        self.rows = []
+        self.committed = False
+
+    def addStatusHistory(self, complaintId, oldStatus, newStatus, changedBy, comments=None):
+        row = {"complaintId": complaintId, "oldStatus": oldStatus, "newStatus": newStatus,
+               "changedBy": changedBy, "comments": comments}
+        self.rows.append(row)
+        return row
+
+    def commitChanges(self):
+        self.committed = True
+
 class TestComplaintService(unittest.TestCase):
 
     def setUp(self):
         self.repo = FakeComplaintRepository()
-        self.service = ComplaintService(self.repo)
+        self.historyRepo = FakeComplaintStatusHistoryRepository()
+        self.service = ComplaintService(self.repo, ComplaintStatusHistoryService(self.historyRepo))
 
     # getting complaints
 
@@ -80,7 +98,7 @@ class TestComplaintService(unittest.TestCase):
     # status flow
 
     def testStatusMovesForward(self):
-        self.service.updateComplaintStatus("CMP001", "IN_PROGRESS")
+        self.service.updateComplaintStatus("CMP001", "IN_PROGRESS", "EMP001")
 
         self.assertEqual(self.repo.complaints["CMP001"].status, ComplaintStatus.IN_PROGRESS)
         self.assertIsInstance(self.repo.complaints["CMP001"].status, ComplaintStatus)
@@ -88,26 +106,43 @@ class TestComplaintService(unittest.TestCase):
 
     def testStatusCannotSkipSteps(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP001", "CLOSED")
+            self.service.updateComplaintStatus("CMP001", "CLOSED", "EMP001")
 
         self.assertEqual(self.repo.complaints["CMP001"].status, ComplaintStatus.OPEN)
         self.assertFalse(self.repo.committed)
 
     def testClosedComplaintCannotReopen(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP002", "OPEN")
+            self.service.updateComplaintStatus("CMP002", "OPEN", "EMP001")
 
         self.assertFalse(self.repo.committed)
 
     def testWrongStatusIsRejected(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP001", "DELETED")
+            self.service.updateComplaintStatus("CMP001", "DELETED", "EMP001")
 
         self.assertFalse(self.repo.committed)
 
     def testStatusMissingComplaint(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("NOPE", "IN_PROGRESS")
+            self.service.updateComplaintStatus("NOPE", "IN_PROGRESS", "EMP001")
+
+    def testStatusChangeAddsHistory(self):
+        self.service.updateComplaintStatus("CMP001", "IN_PROGRESS", "EMP001", "picked up")
+
+        self.assertEqual(len(self.historyRepo.rows), 1)
+        row = self.historyRepo.rows[0]
+        self.assertEqual(row["oldStatus"], ComplaintStatus.OPEN)
+        self.assertEqual(row["newStatus"], ComplaintStatus.IN_PROGRESS)
+        self.assertEqual(row["changedBy"], "EMP001")
+        self.assertEqual(row["comments"], "picked up")
+        self.assertTrue(self.historyRepo.committed)
+
+    def testRejectedStatusAddsNoHistory(self):
+        with self.assertRaises(ValueError):
+            self.service.updateComplaintStatus("CMP001", "CLOSED", "EMP001")
+
+        self.assertEqual(len(self.historyRepo.rows), 0)
 
     def testIsStatusAllowed(self):
         self.assertTrue(self.service.isStatusAllowed(ComplaintStatus.OPEN, ComplaintStatus.IN_PROGRESS))
