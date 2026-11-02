@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import update
+from sqlalchemy import update, select
 from models.models import Customer, CustomerSegment
 
 class CustomerRepository:
@@ -10,6 +10,10 @@ class CustomerRepository:
 
     def getById(self, customerId):
         return self.session.get(Customer, customerId)
+
+    def getCustomers(self):
+        # TODO write a func to get all customers
+        print()
 
     def addCustomer(self, customerId, firstName, lastName, segment:CustomerSegment, email):
         customer = Customer(
@@ -37,6 +41,13 @@ class CustomerRepository:
             .values(segment=newSegment)
         )
         return result.rowcount
+
+    def getLastCustomerId(self):
+        return self.session.scalars(
+            select(Customer)
+            .order_by(Customer.customerId.desc())
+            .limit(1)
+            ).first()
 
     def commitChanges(self):
         self.session.commit()
