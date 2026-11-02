@@ -7,10 +7,8 @@ class EmployeeService:
         self.employeeRepository = employeeRepository
 
     def getAllEmployees(self):
-        employees = self.employeeRepository.getEmployees()
-        if len(employees) <= 0:
-            raise ValueError("Could not retrieve employees")
-        return employees
+        # empty list is fine, it just means there are no employees yet
+        return self.employeeRepository.getEmployees()
 
     def getEmployee(self, employeeId:str):
         employee = self.employeeRepository.getEmployeeById(employeeId)
@@ -23,16 +21,38 @@ class EmployeeService:
         roleVar = EmployeeRole(role)
         return self.employeeRepository.getEmployeesByRole(roleVar)
 
-    def addEmployee(self, employeeId:str, firstName:str, lastName:str, email:str, role:EmployeeRole):
-        if self.employeeRepository.getEmployeeById(employeeId) is not None:
-            raise ValueError(f"Employee {employeeId} already exists")
-
+    def createEmployee(self, firstName:str, lastName:str, email:str | None, role:EmployeeRole):
         roleVar = EmployeeRole(role)
 
-        employee = self.employeeRepository.addEmployee(employeeId, firstName, lastName, email, roleVar)
+        lastEmployeeId = self.employeeRepository.getLastEmployeeId()
+        newEmployeeId = self.generateNewEmployeeId(lastEmployeeId)
+        employee = self.employeeRepository.addEmployee(
+            employeeId=newEmployeeId,
+            firstName=firstName,
+            lastName=lastName,
+            email=email,
+            role=roleVar
+        )
+        self.employeeRepository.commitChanges()
+        return employee
+
+    def editEmployeeEmail(self, employeeId:str, newEmail:str):
+        employee = self.getEmployee(employeeId)
+
+        rowCount = self.employeeRepository.updateEmployeeEmail(employeeId, newEmail)
+        if rowCount <= 0:
+            raise ValueError("Could not update employee email")
+
         self.employeeRepository.commitChanges()
         return employee
 
     def isAnalyst(self, employeeId:str):
         employee = self.getEmployee(employeeId)
         return employee.role == EmployeeRole.ANALYST
+
+    def generateNewEmployeeId(self, lastEmployeeId:str | None):
+        # ids look like EMP001, EMP002 ...
+        if lastEmployeeId is None:
+            return "EMP001"
+        number = int(lastEmployeeId[3:])
+        return f"EMP{number + 1:03d}"
