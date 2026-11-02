@@ -1,28 +1,45 @@
-from sqlalchemy import text
+from sqlalchemy.orm import Session
+from sqlalchemy import select, update
+from models.models import Complaint
+from models.Enums import ComplaintCategory, ComplaintPriority, ComplaintStatus
 
-# Use SQLAlchemy instead of text
-# ask to get the latest changes
+class ComplaintRepository:
+    session : Session
+    
+    def __init__(self, session:Session):
+        self.session = session
 
+    def getComplaintById(self, complaintId):
+        return self.session.get(Complaint, complaintId)
 
-def getComplaints(conn):
-    query = "SELECT * FROM complaint"
-    result = conn.execute(text(query))
+    def getComplaints(self):
+        return self.session.scalars(select(Complaint)).all()
 
-    rows = result.mappings().all()
+    def updateComplaintCategory(self, complaintId, newCategory:ComplaintCategory):
+        result = self.session.execute(
+            update(Complaint)
+            .where(Complaint.complaintId == complaintId)
+            .values(category=newCategory)
+        )
+        return result.rowcount
 
-    complaints = []
-    for row in rows:
-        complaints.append(dict(row))
+    def updateStatus(self, complaintId, newStatus:ComplaintStatus):
+        result = self.session.execute(
+            update(Complaint)
+            .where(Complaint.complaintId == complaintId)
+            .values(status=newStatus)
+        )
+        return result.rowcount
 
-    return complaints
+    def updateAssignedAnalystId(self, complaintId, newAnalystId:str):
+        result = self.session.execute(
+            update(Complaint)
+            .where(Complaint.complaintId == complaintId)
+            .values(assignedAnalystId=newAnalystId)
+        )
+        return result.rowcount
 
-# Testing code
-
-# if __name__ == "__main__":
-#     from database.databaseManager import engine
-#     with engine.connect() as conn:
-#         complaints = getComplaints(conn)
-#         print(len(complaints), "complaints")
-#         print(complaints[0])
+    def commitChanges(self):
+        self.session.commit()
 
 
