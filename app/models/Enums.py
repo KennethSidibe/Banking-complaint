@@ -24,6 +24,12 @@ class ComplaintCategory(str, Enum):
     FRAUD_CLAIM = "Fraud Claim"
     CUSTOMER_SERVICE = "Customer Service"
 
+class ComplaintChannel(str, Enum):
+    PHONE = "Phone"
+    EMAIL = "Email"
+    BRANCH = "Branch"
+    WEB = "Web"
+
 class ComplaintPriority(str, Enum):
     LOW = "Low"
     MEDIUM = "Medium"
