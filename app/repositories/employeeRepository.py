@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, update
 from models.models import Employee
 from models.Enums import EmployeeRole
 
@@ -31,6 +31,21 @@ class EmployeeRepository:
         )
         self.session.add(employee)
         return employee
+
+    def updateEmployeeEmail(self, employeeId, newEmail):
+        result = self.session.execute(
+            update(Employee)
+            .where(Employee.employeeId == employeeId)
+            .values(email=newEmail)
+        )
+        return result.rowcount
+
+    def getLastEmployeeId(self):
+        return self.session.scalars(
+            select(Employee.employeeId)
+            .order_by(Employee.employeeId.desc())
+            .limit(1)
+            ).first()
 
     def commitChanges(self):
         self.session.commit()
