@@ -114,6 +114,31 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   the stub's `getAllComplaints`/`getComplaint` names were copy-paste and were renamed). Verified on the real
   DB inside a rolled-back session: addCustomer/addEmployee/getters/service errors work, DB unchanged.
   **`addComplaint` fails on the real DB** (see Traps); 31 existing tests still pass; no new unit tests yet.
+- **Exercise 3.2.2 customer API (2026-11-02, written by the user with guidance)**: `app/dependencies.py`
+  (`getSession` yields one Session per request; `getCustomerService`; add one `get...Service` per service,
+  FastAPI caches `getSession` per request so services share it), `app/schemas/customerSchemas.py`
+  (`CustomerResponse`, `CustomerEmailUpdate`, `CustomerCreateBody`), `app/api/customerRoutes.py`
+  (`GET /customers/{id}` 200/404, `POST /customers/` 201/400/422 with id `CUS###` generated in
+  `CustomerService.generateNewCustomerId` from `CustomerRepository.getLastCustomerId`, `PATCH
+  /customers/{id}/email` 200/404/422). Verified with `TestClient` + `dependency_overrides[getSession]` on a
+  rolled-back outer transaction: all 9 cases gave the expected codes, DB unchanged.
+  **POST routes written by Claude on request (2026-11-02, awaiting the user's review, not committed)**:
+  `POST /employees/` (`EmployeeService.createEmployee`, id `EMP###`; `addEmployee` in the service was
+  replaced by it), `POST /complaints/` (`ComplaintService.createComplaint`: id `CMP###`, status OPEN, writes
+  the first history row `None → OPEN` with `changedBy = assignedAnalystId`, so `assignedAnalystId` is
+  required in the body), `POST /complaintStatusHistory/` (goes through `updateComplaintStatus`, which now
+  returns the history row, so a history row never exists without the status changing; 404 unknown
+  complaint, 400 bad transition). Unknown customer/analyst/employee ids are caught as SQLAlchemy
+  `IntegrityError` in the route → 400. Schemas: `schemas/complaintSchemas.py`, `employeeSchemas.py`,
+  `complaintStatusHistorySchemas.py`. `dependencies.py` has all 4 `get...Service` functions.
+  `api/EmployeeRoute.py` renamed to `api/employeeRoutes.py` (prefix now `/employees`). Also
+  `PATCH /employees/{employeeId}/email` (`EmployeeRepository.updateEmployeeEmail`, `EmployeeService.editEmployeeEmail`,
+  schema `EmployeeEmailUpdate`), built like the customer one; verified 200/404/422 with rollback. 15 TestClient
+  cases verified with rollback; 53 unit tests pass (4 new `createComplaint` tests). `GET /complaints/` and
+  `GET /employees/` now list everything through the services. `getAllComplaints`/`getAllEmployees`
+  return `[]` on an empty table (REST: 200 with `[]`, not 404); no route uses `getConnection` anymore. Not done: GET
+  complaint, GET customer complaint history, PATCH status route (brief 3.2.2), "analyst must have the
+  Analyst role" rule (`EmployeeService.isAnalyst` exists but isn't called), employee service tests.
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
@@ -195,6 +220,14 @@ The active feature directory is recorded in `.specify/feature.json`.
 - The exercise database is **not** the `data-model.md` schema: it uses `priority` (not `urgency`),
   has `complaint.date_closed`, and history uses `new_status`/`history_id`. Don't write exercise SQL
   from `data-model.md` columns (`urgency`, `channel`, `narrative`, `segment`) — `Unknown column` errors.
+- **2026-11-02: every column in `app/models/models.py` now matches the real MySQL type, length and
+  nullability** (checked by compiling each model column with the MySQL dialect against
+  `inspect(engine).get_columns`: 0 mismatches). Enum columns use
+  `SqlEnum(X, values_callable=getValues, native_enum=False, length=N)` because the DB stores plain VARCHARs.
+  Columns the DB allows NULL are `Mapped[X | None]` (e.g. `customer.segment`/`email`, `complaint.priority`/
+  `assigned_analyst_id`, `complaint_status_history.changed_by`); "required" rules live in schemas/services.
+  The bad `Account.accountNumber` FK was removed by the user (now plain `"account_number"`). Not mapped yet:
+  `account.current_balance`, `account.opened_date` (NOT NULL), `complaint.account_id`.
 - `app/` models: the real MySQL tables (checked 2026-10-29 with `sqlalchemy.inspect`) use
   VARCHAR(50) ids, VARCHAR(100) names, and plain VARCHAR columns for enums (not MySQL ENUM). Stored
   enum text is the **value** (`Retail`, `Analyst`), so `values_callable=getValues` is needed. Pass
@@ -210,5 +243,8 @@ The active feature directory is recorded in `.specify/feature.json`.
 - To test code that calls `commit()` against the real DB without saving: open `conn = engine.connect()`,
   `outer = conn.begin()`, `Session(bind=conn, join_transaction_mode="create_savepoint")`, then
   `outer.rollback()` at the end.
+- Inserts that are rolled back still use up MySQL AUTO_INCREMENT numbers, so after the rollback tests the
+  next real `complaint_status_history.history_id` skips a few (it was 34 in a test while 30 rows exist).
+  Harmless, but don't expect ids to be gapless.
 - The two example complaint IDs in the requirements use different digit counts
   (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
