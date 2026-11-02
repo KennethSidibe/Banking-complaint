@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-10-29_
+_Last updated: 2026-11-02_
 
 ## 1. What this project is
 
@@ -73,7 +73,37 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   written by Claude on request; `Customer`, `Account`, `Complaint` are the user's and still have
   errors (see Traps). `app/models/Enums.py` stays: `SqlEnum(..., values_callable=getValues)` wraps
   those enums. `complaintRepositories.py` still uses raw `text()` SQL; next it moves to
-  `select(Model)` + `Session`. The models were never imported or run.
+  `select(Model)` + `Session`. `app/tests/testModels.py` (unittest, 16 tests: per model load all rows, check an enum column's
+  type, reject a wrong enum value) — run from `app/` with `python -m unittest tests.testModels -v`
+  (venv active; `tests/` has no `__init__.py`, works as a namespace package). As of 2026-10-30:
+  12 pass, 4 error on real model bugs the user is fixing themselves: `Account.accountType` lacks the
+  `"account_type"` column name, and `ComplaintPriority.CRITICAL` is `"CRITICAL"` but the DB stores
+  `"Critical"`. Not caught by tests: `Account.accountNumber` has `ForeignKey("customer.account_number")`,
+  a column that does not exist (it is not a FK at all).
+- **Exercise 3.1.2 service layer (started 2026-10-30)**: brief in `exercices/Exercise_3_1_2_Service_Layer.pdf`
+  (deliverables: ComplaintService using repositories, fake repositories injectable, tests on status and
+  creation rules, refactoring notes). Pattern agreed: repository and service are classes; the repository
+  takes a `Session` in `__init__`, the service takes the repository in `__init__` (dependency injection).
+  User warmed up with `CustomerRepository` (`app/repositories/customerRepositories.py`, works, verified on
+  CUS001) and is writing `CustomerService` themselves. `.vscode/settings.json` points VS Code at `.venv`
+  and adds `app` to `python.analysis.extraPaths` so imports resolve in the editor.
+  Folder reference for the user: `documentation/projectStructure.md` (plus a visual artifact linked there).
+  Later on 2026-10-30: `ComplaintRepository`/`ComplaintService` written by the user (category, status
+  flow via `allowedStatusTransition` in `Enums.py`, analyst). `canMoveTo` was removed from `Enums.py` on
+  purpose (the rule lives in `ComplaintService.isStatusAllowed`). Tests (unittest, not pytest; pytest is
+  not installed although the brief mentions a Pytest module): `tests/testRepositories.py` (real DB,
+  `setUp` opens a Session, `tearDown` rolls back; never commit there), `tests/testCustomerService.py`
+  and `tests/testComplaintService.py` (fake repositories with a `committed` flag, no DB). 31 pass;
+  DB verified unchanged after the run. `employeeService.py` is still a stub (imports a missing
+  `employeeRepository`) and has no tests. Still missing in ComplaintService: analyst must exist and be
+  an Analyst; write a `complaint_status_history` row on status change.
+  2026-11-02 (Claude, on request): `ComplaintStatusHistoryRepository` (get by id, list by complaint
+  ordered by `changedAt`, `addStatusHistory` via `session.add`, `commitChanges`) and
+  `ComplaintStatusHistoryService` (class renamed to PascalCase; `getComplaintStatusHistory`,
+  `getHistoryForComplaint`, `addComplaintStatusHistory`: `oldStatus=None` only allowed with `OPEN`,
+  otherwise checks `allowedStatusTransition`; `changedBy` required; commits). Smoke-tested with a fake
+  repo only: **never run against the real DB, no unit tests yet, not wired into
+  `ComplaintService.updateComplaintStatus`** (TODO there still open).
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
