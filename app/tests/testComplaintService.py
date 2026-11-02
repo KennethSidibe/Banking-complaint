@@ -1,7 +1,7 @@
 import unittest
 
 from models.models import Complaint
-from models.Enums import ComplaintCategory, ComplaintPriority, ComplaintStatus
+from models.Enums import ComplaintCategory, ComplaintPriority, ComplaintStatus, ComplaintChannel
 from services.complaintService import ComplaintService
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
 
@@ -24,6 +24,18 @@ class FakeComplaintRepository:
 
     def getComplaints(self):
         return list(self.complaints.values())
+
+    def getLastComplaintId(self):
+        if len(self.complaints) == 0:
+            return None
+        return max(self.complaints.keys())
+
+    def addComplaint(self, complaintId, customerId, channel, category, complaintText, priority, status, assignedAnalystId):
+        complaint = Complaint(complaintId=complaintId, customerId=customerId, channel=channel,
+                              category=category, complaintText=complaintText, priority=priority,
+                              status=status, assignedAnalystId=assignedAnalystId)
+        self.complaints[complaintId] = complaint
+        return complaint
 
     def updateComplaintCategory(self, complaintId, newCategory):
         self.complaints[complaintId].category = newCategory
@@ -76,10 +88,42 @@ class TestComplaintService(unittest.TestCase):
     def testGetAllComplaints(self):
         self.assertEqual(len(self.service.getAllComplaints()), 2)
 
-    def testGetAllComplaintsEmptyRaises(self):
+    def testGetAllComplaintsEmptyReturnsEmptyList(self):
         self.repo.complaints = {}
+        self.assertEqual(self.service.getAllComplaints(), [])
+
+    # creating complaints
+
+    def testCreateComplaint(self):
+        complaint = self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                                 "Charged twice", ComplaintPriority.HIGH, "EMP001")
+
+        self.assertEqual(complaint.complaintId, "CMP003")
+        self.assertEqual(complaint.status, ComplaintStatus.OPEN)
+        self.assertTrue(self.repo.committed)
+
+    def testCreateComplaintAddsOpenHistory(self):
+        self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                     "Charged twice", None, "EMP001")
+
+        self.assertEqual(len(self.historyRepo.rows), 1)
+        row = self.historyRepo.rows[0]
+        self.assertEqual(row["complaintId"], "CMP003")
+        self.assertIsNone(row["oldStatus"])
+        self.assertEqual(row["newStatus"], ComplaintStatus.OPEN)
+        self.assertEqual(row["changedBy"], "EMP001")
+
+    def testCreateComplaintEmptyTextIsRejected(self):
         with self.assertRaises(ValueError):
-            self.service.getAllComplaints()
+            self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                         "   ", None, "EMP001")
+
+        self.assertNotIn("CMP003", self.repo.complaints)
+        self.assertFalse(self.repo.committed)
+
+    def testFirstComplaintId(self):
+        self.assertEqual(self.service.generateNewComplaintId(None), "CMP001")
+        self.assertEqual(self.service.generateNewComplaintId("CMP030"), "CMP031")
 
     # category
 
