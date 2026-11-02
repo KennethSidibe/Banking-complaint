@@ -31,15 +31,17 @@ class Base(DeclarativeBase):
 class Customer(Base):
     __tablename__ = "customer"
 
-    customerId: Mapped[str] = mapped_column("customer_id", String(20), primary_key=True)
-    firstName: Mapped[str] = mapped_column("first_name", String(50), nullable=False)
-    lastName: Mapped[str] = mapped_column("last_name", String(50), nullable=False)
-    segment: Mapped[CustomerSegment] = mapped_column(
+    customerId: Mapped[str] = mapped_column("customer_id", String(50), primary_key=True)
+    firstName: Mapped[str] = mapped_column("first_name", String(100), nullable=False)
+    lastName: Mapped[str] = mapped_column("last_name", String(100), nullable=False)
+    segment: Mapped[CustomerSegment | None] = mapped_column(
         "segment",
-        SqlEnum(CustomerSegment, values_callable=getValues),
-        nullable=False
+        SqlEnum(CustomerSegment, values_callable=getValues, native_enum=False, length=50),
+        nullable=True
     )
-    email: Mapped[str] = mapped_column("email", String(20), nullable=False)
+    phoneNumber: Mapped[str | None] = mapped_column("phone_number", String(30), nullable=True)
+    email: Mapped[str | None] = mapped_column("email", String(255), nullable=True)
+    dateCreated: Mapped[datetime | None] = mapped_column("date_created", DateTime, default=datetime.now, nullable=True)
 
 
 """
@@ -59,21 +61,25 @@ class Customer(Base):
 
 class Account(Base):
     __tablename__ = "account"
-    accountId : Mapped[str] = mapped_column("account_id", String(20), primary_key=True)
-    customerId: Mapped[str] = mapped_column("customer_id", String(20), ForeignKey("customer.customer_id"))
+    accountId : Mapped[str] = mapped_column("account_id", String(50), primary_key=True)
+    customerId: Mapped[str] = mapped_column("customer_id", String(50), ForeignKey("customer.customer_id"))
     accountType: Mapped[AccountType] = mapped_column(
         "account_type",
         SqlEnum(
-            AccountType, 
-            values_callable=getValues),
+            AccountType,
+            values_callable=getValues,
+            native_enum=False,
+            length=50),
             nullable=False
         )
-    accountNumber: Mapped[str] = mapped_column("account_number", String(20), ForeignKey("customer.account_number"))
+    accountNumber: Mapped[str] = mapped_column("account_number", String(50))
     status: Mapped[AccountStatus] = mapped_column(
         "status",
         SqlEnum(
         AccountStatus,
-        values_callable=getValues),
+        values_callable=getValues,
+        native_enum=False,
+        length=30),
         nullable=False
     )
 
@@ -108,38 +114,39 @@ class Account(Base):
 
 class Complaint(Base):
     __tablename__ = "complaint"
-    complaintId: Mapped[str] = mapped_column("complaint_id", primary_key=True)
-    customerId: Mapped[str] = mapped_column("customer_id", String(20), ForeignKey("customer.customer_id"))
-    receivedAt: Mapped[str] = mapped_column("received_at", DateTime, default=datetime.now) 
+    complaintId: Mapped[str] = mapped_column("complaint_id", String(50), primary_key=True)
+    customerId: Mapped[str] = mapped_column("customer_id", String(50), ForeignKey("customer.customer_id"))
+    receivedAt: Mapped[datetime] = mapped_column("received_at", DateTime, default=datetime.now)
     category: Mapped[ComplaintCategory] = mapped_column(
         "category",
         SqlEnum(ComplaintCategory,
-                values_callable=getValues),
+                values_callable=getValues, native_enum=False, length=100),
         nullable=False
     )
-    priority: Mapped[ComplaintPriority] = mapped_column(
+    priority: Mapped[ComplaintPriority | None] = mapped_column(
         "priority",
-        SqlEnum(ComplaintPriority, values_callable=getValues),
-        nullable=False
+        SqlEnum(ComplaintPriority, values_callable=getValues, native_enum=False, length=20),
+        nullable=True
     )
     status: Mapped[ComplaintStatus] = mapped_column(
         "status",
-        SqlEnum(ComplaintStatus, values_callable=getValues),
+        SqlEnum(ComplaintStatus, values_callable=getValues, native_enum=False, length=30),
         nullable=False
     )
     channel:Mapped[ComplaintChannel] = mapped_column(
         "channel",
-        SqlEnum(ComplaintChannel, values_callable=getValues),
+        SqlEnum(ComplaintChannel, values_callable=getValues, native_enum=False, length=50),
         nullable=False
     )
     complaintText:Mapped[str] = mapped_column(
         "complaint_text", 
         Text(),
         nullable=False)
-    assignedAnalystId: Mapped[str] = mapped_column(
-         "assigned_analyst_id", 
-         String(20), 
+    assignedAnalystId: Mapped[str | None] = mapped_column(
+         "assigned_analyst_id",
+         String(50),
          ForeignKey("employee.employee_id"),
+         nullable=True
         )
 
 """
@@ -163,24 +170,26 @@ class ComplaintStatusHistory(Base):
          "history_id", Integer, 
          primary_key=True, 
          autoincrement=True)
-    complaintId: Mapped[str] = mapped_column("complaint_id", ForeignKey("complaint.complaint_id"), nullable=False)
+    complaintId: Mapped[str] = mapped_column("complaint_id", String(50), ForeignKey("complaint.complaint_id"), nullable=False)
     oldStatus: Mapped[ComplaintStatus | None] = mapped_column(
         "old_status",
-        SqlEnum(ComplaintStatus, values_callable=getValues)
+        SqlEnum(ComplaintStatus, values_callable=getValues, native_enum=False, length=30)
     )
     newStatus: Mapped[ComplaintStatus] = mapped_column(
         "new_status",
-        SqlEnum(ComplaintStatus, values_callable=getValues),
+        SqlEnum(ComplaintStatus, values_callable=getValues, native_enum=False, length=30),
         nullable=False
     )
-    changedBy: Mapped[str] = mapped_column(
-         "changed_by", 
+    changedBy: Mapped[str | None] = mapped_column(
+         "changed_by",
+         String(50),
          ForeignKey("employee.employee_id"),
-         nullable=False)
-    changedAt: Mapped[datetime] = mapped_column(
-         "changed_at", 
-         DateTime, 
-         default=datetime.now)
+         nullable=True)
+    changedAt: Mapped[datetime | None] = mapped_column(
+         "changed_at",
+         DateTime,
+         default=datetime.now,
+         nullable=True)
     comments: Mapped[str | None] = mapped_column("comments", Text)
 
 
@@ -203,10 +212,10 @@ class Employee(Base):
     employeeId: Mapped[str] = mapped_column("employee_id", String(50), primary_key=True)
     firstName: Mapped[str] = mapped_column("first_name", String(100), nullable=False)
     lastName: Mapped[str] = mapped_column("last_name", String(100), nullable=False)
-    email: Mapped[str] = mapped_column("email", String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column("email", String(255), nullable=True)
     role: Mapped[EmployeeRole] = mapped_column(
         "role",
-        SqlEnum(EmployeeRole, values_callable=getValues),
+        SqlEnum(EmployeeRole, values_callable=getValues, native_enum=False, length=50),
         nullable=False
     )
 
