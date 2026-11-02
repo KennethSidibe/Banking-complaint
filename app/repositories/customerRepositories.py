@@ -10,7 +10,18 @@ class CustomerRepository:
 
     def getById(self, customerId):
         return self.session.get(Customer, customerId)
-        
+
+    def addCustomer(self, customerId, firstName, lastName, segment:CustomerSegment, email):
+        customer = Customer(
+            customerId=customerId,
+            firstName=firstName,
+            lastName=lastName,
+            segment=segment,
+            email=email
+        )
+        self.session.add(customer)
+        return customer
+
     def updateCustomerEmail(self, customerId, newEmail):
         result = self.session.execute(
             update(Customer)
