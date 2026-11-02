@@ -1,6 +1,6 @@
 from repositories.complaintRepositories import ComplaintRepository
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
-from models.Enums import allowedStatusTransition, ComplaintStatus, ComplaintPriority, ComplaintCategory
+from models.Enums import allowedStatusTransition, ComplaintStatus, ComplaintPriority, ComplaintCategory, ComplaintChannel
 class ComplaintService:
     complaintRepository:ComplaintRepository
     complaintStatusHistoryService:ComplaintStatusHistoryService
@@ -16,10 +16,31 @@ class ComplaintService:
         
 
     def getAllComplaints(self):
-        complaints = self.complaintRepository.getComplaints()
-        if len(complaints) <= 0:
-            raise ValueError("Could not retrieve complaints")
-        return complaints
+        # empty list is fine, it just means there are no complaints yet
+        return self.complaintRepository.getComplaints()
+
+    def createComplaint(self, customerId:str, channel:ComplaintChannel, category:ComplaintCategory, complaintText:str, priority:ComplaintPriority | None, assignedAnalystId:str):
+        if not complaintText.strip():
+            raise ValueError("Complaint text cannot be empty")
+
+        lastComplaintId = self.complaintRepository.getLastComplaintId()
+        newComplaintId = self.generateNewComplaintId(lastComplaintId)
+        complaint = self.complaintRepository.addComplaint(
+            complaintId=newComplaintId,
+            customerId=customerId,
+            channel=channel,
+            category=category,
+            complaintText=complaintText,
+            priority=priority,
+            status=ComplaintStatus.OPEN,
+            assignedAnalystId=assignedAnalystId
+        )
+
+        # first history row, a new complaint always starts as OPEN
+        self.complaintStatusHistoryService.addComplaintStatusHistory(newComplaintId, None, ComplaintStatus.OPEN, assignedAnalystId)
+
+        self.complaintRepository.commitChanges()
+        return complaint
 
     def updateComplaintCategory(self, complaintId:str, newCategory:ComplaintCategory):
         complaint = self.getComplaint(complaintId)
@@ -50,9 +71,10 @@ class ComplaintService:
         if result <= 0:
             raise ValueError("Could not update complaint status")
 
-        self.complaintStatusHistoryService.addComplaintStatusHistory(complaintId, oldStatus, newStatusVar, changedBy, comments)
+        statusHistory = self.complaintStatusHistoryService.addComplaintStatusHistory(complaintId, oldStatus, newStatusVar, changedBy, comments)
 
         self.complaintRepository.commitChanges()
+        return statusHistory
 
     def updateAssignedAnalyst(self, complaintId:str, analystId:str):
         # check type is str
@@ -65,3 +87,10 @@ class ComplaintService:
 
     def isStatusAllowed(self, complaintStatus:ComplaintStatus, newStatus:ComplaintStatus):
         return newStatus in allowedStatusTransition[complaintStatus]
+
+    def generateNewComplaintId(self, lastComplaintId:str | None):
+        # ids look like CMP001, CMP002 ...
+        if lastComplaintId is None:
+            return "CMP001"
+        number = int(lastComplaintId[3:])
+        return f"CMP{number + 1:03d}"
