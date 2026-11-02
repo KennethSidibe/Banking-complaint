@@ -1,4 +1,5 @@
 from repositories.customerRepositories import CustomerRepository
+from models.Enums import CustomerSegment
 
 class CustomerService:
     customerRepository:CustomerRepository
@@ -11,7 +12,29 @@ class CustomerService:
             raise ValueError(f"Customer {customerId} not found")
         return customer
 
-    # def createCustomer(self, ) 
+    def createCustomer(self, firstName:str, lastName:str, email:str, phoneNumber:str | None, segment:CustomerSegment):
+
+        # Check email
+
+        # check phoneNumber
+
+        # Check segment
+        
+        lastCustomerId = self.customerRepository.getLastCustomerId()
+        newCustomerId = self.generateNewCustomerId(lastCustomerId)
+        customer = self.customerRepository.addCustomer(
+            customerId=newCustomerId,
+            firstName=firstName,
+            lastName=lastName,
+            segment=segment,
+            email=email,
+            phoneNumber=phoneNumber
+        )
+
+        # TODO must add check before commit
+
+        self.customerRepository.commitChanges()
+        return customer
 
     def editCustomerEmail(self, customerId, newEmail):
         # TO-DO Check email func
@@ -26,6 +49,17 @@ class CustomerService:
         return customer
 
     # def editCustomerSegment(self, customerId)
+
+    def getCustomers(self):
+        # TODO write func to getAll customers
+        print()
+
+    def generateNewCustomerId(self, lastCustomerId:str | None):
+        # ids look like CUS001, CUS002 ...
+        if lastCustomerId is None:
+            return "CUS001"
+        number = int(lastCustomerId[3:])
+        return f"CUS{number + 1:03d}"
 
     # def checkEmail(self, email:str) -> Bool
         
