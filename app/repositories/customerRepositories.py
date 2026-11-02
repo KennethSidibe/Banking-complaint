@@ -15,13 +15,14 @@ class CustomerRepository:
         # TODO write a func to get all customers
         print()
 
-    def addCustomer(self, customerId, firstName, lastName, segment:CustomerSegment, email):
+    def addCustomer(self, customerId, firstName, lastName, segment:CustomerSegment, email:str, phoneNumber:str | None = None):
         customer = Customer(
             customerId=customerId,
             firstName=firstName,
             lastName=lastName,
             segment=segment,
-            email=email
+            email=email,
+            phoneNumber=phoneNumber
         )
         self.session.add(customer)
         return customer
@@ -44,7 +45,7 @@ class CustomerRepository:
 
     def getLastCustomerId(self):
         return self.session.scalars(
-            select(Customer)
+            select(Customer.customerId)
             .order_by(Customer.customerId.desc())
             .limit(1)
             ).first()
