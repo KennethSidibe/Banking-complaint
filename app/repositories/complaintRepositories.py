@@ -15,6 +15,18 @@ class ComplaintRepository:
     def getComplaints(self):
         return self.session.scalars(select(Complaint)).all()
 
+    def addComplaint(self, complaintId, customerId, category:ComplaintCategory, priority:ComplaintPriority, status:ComplaintStatus, assignedAnalystId:str):
+        complaint = Complaint(
+            complaintId=complaintId,
+            customerId=customerId,
+            category=category,
+            priority=priority,
+            status=status,
+            assignedAnalystId=assignedAnalystId
+        )
+        self.session.add(complaint)
+        return complaint
+
     def updateComplaintCategory(self, complaintId, newCategory:ComplaintCategory):
         result = self.session.execute(
             update(Complaint)
