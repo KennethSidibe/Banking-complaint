@@ -1,5 +1,6 @@
 from repositories.employeeRepository import EmployeeRepository
 from models.Enums import EmployeeRole
+from errors import EmployeeNotFoundError
 
 class EmployeeService:
     employeeRepository:EmployeeRepository
@@ -13,7 +14,7 @@ class EmployeeService:
     def getEmployee(self, employeeId:str):
         employee = self.employeeRepository.getEmployeeById(employeeId)
         if employee is None:
-            raise ValueError(f"Employee Id not found {employeeId}")
+            raise EmployeeNotFoundError(f"Employee Id not found {employeeId}")
         return employee
 
     def getEmployeesByRole(self, role:EmployeeRole):

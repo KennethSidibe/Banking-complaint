@@ -1,5 +1,6 @@
 from repositories.customerRepositories import CustomerRepository
 from models.Enums import CustomerSegment
+from errors import CustomerNotFoundError
 
 class CustomerService:
     customerRepository:CustomerRepository
@@ -9,7 +10,7 @@ class CustomerService:
     def getCustomer(self, customerId):
         customer = self.customerRepository.getById(customerId)
         if customer is None:
-            raise ValueError(f"Customer {customerId} not found")
+            raise CustomerNotFoundError(f"Customer {customerId} not found")
         return customer
 
     def createCustomer(self, firstName:str, lastName:str, email:str, phoneNumber:str | None, segment:CustomerSegment):
@@ -38,9 +39,8 @@ class CustomerService:
 
     def editCustomerEmail(self, customerId, newEmail):
         # TO-DO Check email func
-        customer = self.customerRepository.getById(customerId)
-        if customer is None:
-            raise ValueError(f"Customer {customerId} not found")
+        customer = self.getCustomer(customerId)
+
         rowCount = self.customerRepository.updateCustomerEmail(customerId, newEmail)
         if rowCount <= 0:
             raise ValueError(f"Could not update customer email")

@@ -1,5 +1,6 @@
 from repositories.complaintStatusHistoryRepository import ComplaintStatusHistoryRepository
 from models.Enums import allowedStatusTransition, ComplaintStatus
+from errors import StatusHistoryNotFoundError, InvalidStatusTransitionError, InvalidInputError
 
 class ComplaintStatusHistoryService:
     complaintStatusHistoryRepository:ComplaintStatusHistoryRepository
@@ -9,7 +10,7 @@ class ComplaintStatusHistoryService:
     def getComplaintStatusHistory(self, complaintStatusHistoryId:int):
         statusHistory = self.complaintStatusHistoryRepository.getStatusHistoryById(complaintStatusHistoryId)
         if statusHistory is None:
-            raise ValueError(f"Status history Id not found {complaintStatusHistoryId}")
+            raise StatusHistoryNotFoundError(f"Status history Id not found {complaintStatusHistoryId}")
         return statusHistory
 
     def getHistoryForComplaint(self, complaintId:str):
@@ -23,15 +24,15 @@ class ComplaintStatusHistoryService:
         # no old status means the complaint was just created, so it has to start as OPEN
         if oldStatus is None:
             if newStatusVar != ComplaintStatus.OPEN:
-                raise ValueError("First status of a complaint has to be OPEN")
+                raise InvalidStatusTransitionError("First status of a complaint has to be OPEN")
             oldStatusVar = None
         else:
             oldStatusVar = ComplaintStatus(oldStatus)
             if newStatusVar not in allowedStatusTransition[oldStatusVar]:
-                raise ValueError("Wrong status transition or invalid Status provided")
+                raise InvalidStatusTransitionError(f"Cannot move complaint from {oldStatusVar.value} to {newStatusVar.value}")
 
         if not changedBy:
-            raise ValueError("changedBy employee Id is required")
+            raise InvalidInputError("changedBy employee Id is required")
 
         statusHistory = self.complaintStatusHistoryRepository.addStatusHistory(complaintId, oldStatusVar, newStatusVar, changedBy, comments)
         self.complaintStatusHistoryRepository.commitChanges()
