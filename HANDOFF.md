@@ -202,7 +202,7 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   shows only the new commits. The RAG work is committed on `sprint-2` too (user's choice: RAG is part of Sprint 2),
   local only until pushed. The GitHub repo was renamed to `Banking-complaint`;
   local `origin` may still use the old `exercise_1_3_1_and_2` URL (GitHub redirects). `.vscode/` stays uncommitted.
-- **RAG pipeline in the app (2026-11-09, Claude on request, NOT committed, works end to end)**:
+- **RAG pipeline in the app (2026-11-09, Claude on request, committed on `sprint-2`, works end to end)**:
   `app/RAG/app_modular_rag.py` is a copy of the user's working `Sprint 2/RAG-Test/app_modular_rag.py` (that project's
   `HANDOFF.md` explains every stage). Kept as one file and in snake_case **on purpose** (user: "copy as is now"; modules
   and camelCase come later). Every change is tagged `# App:`. Changes: reads the `.docx` policies instead of the
@@ -295,7 +295,7 @@ The active feature directory is recorded in `.specify/feature.json`.
 
 **RAG (current work, in this order):**
 1. Done: `pytest -m rag` passes (see section 2).
-2. Written, NOT committed, model tests NOT run (2026-11-09): the RAG route, a polling job API. Files:
+2. Done and committed on `sprint-2` (2026-11-09, not pushed): the RAG route, a polling job API. Files:
    `api/ragRoutes.py` (`POST /rag/questions` → 202 `{jobId, status: "loading", question}`; `GET /rag/questions/{jobId}`
    → `loading` / `done` with `result` / `failed` with `error`), `schemas/ragSchemas.py`, `services/ragService.py`
    (`RagService`: jobs in a dict in memory, a `ThreadPoolExecutor(max_workers=1)` as the queue, the funnel built by the
@@ -313,7 +313,28 @@ The active feature directory is recorded in `.specify/feature.json`.
    warm and ~11 GB swap in use. A heartbeat thread (wakes every 10 ms) never stalled while the funnel ran in the worker,
    so the job doesn't hold the GIL against requests. That run was slow overall (147 s vs 48–64 s for the same tests
    later), so it was a machine-wide memory stall, not the code. No code change. ~0.45 s on a fresh client's first
-   request is normal. The user reviews the code next, then it is committed on `sprint-2`. No push.
+   request is normal.
+2b. **OpenAI provider (2026-11-09, Claude on request, committed on `sprint-2`, not pushed, works against OpenAI).** Whole suite with `pytest -m "rag or not rag"`: 208 passed, 1 skipped (late interaction), 25 s. Verified with the
+   user's key in `app/secrets/.env.dev`: `pytest -m rag` 11 passed + 1 skipped (late interaction, off for openai) in
+   30 s (local run: 147 s); funnel 78 → 30 → 8 → 5; answers 0.8–6.7 s from the model; first run embedded the 78 chunks
+   into `policies_py_openai`; the terminal showed queued → loading → crafting → done with the answer, matching
+   correlation ids; `POST /rag/answers` returned the finished job (200) in 7.3 s. Why: the local stack (qwen 2.5 GB + nomic + 3 torch
+   models) froze the 8 GB Mac. Selector: `PROVIDER = "openai"  # or "local"` near the top of `RAG/app_modular_rag.py`
+   → `CONFIG = OPENAI_CONFIG | LOCAL_CONFIG`. OpenAI mode: `text-embedding-3-small` ($0.02/1M), `gpt-6-luna` with
+   `reasoning_effort="none"` ($0.10/$0.50 per 1M, picked 2026-11-09 from developers.openai.com: gpt-5-nano is cheaper but
+   shuts down 2026-12-11, gpt-4o-mini/gpt-4.1-mini shut down 2027-01-14, gpt-4.1-nano already gone), no temperature
+   (reasoning models may refuse it), no late interaction (`use_late_interaction=False`), cross-encoder kept, own
+   Chroma collections `policies_py_openai`/`policies_lc_openai` (1536-number vectors vs nomic's 768). nomic prefixes
+   only for local (`document_prefix`/`query_prefix`). Both `Py*` and `LC*` classes switch (`ChatOpenAI`,
+   `OpenAIEmbeddings`). Packages: openai 3.48.0, langchain-openai 1.7.4 (nothing existing moved). `app/.env.example`
+   added (var names only). The RAG module loads `secrets/.env.dev` itself for CLI runs.
+   Service changes: RAG imported lazily (app import 0.6 s, no torch until the first question); terminal JSON lines per
+   job: `RAG job queued` → `RAG job loading the pipeline (first question)` → `RAG job crafting the answer` →
+   `RAG job done` with `answer`, `sources`, `model_seconds`, `total_seconds` (or `RAG job failed`, ERROR, `error_type`);
+   same `correlation_id` as the request; the **question is never logged** (logging_requirements forbid complaint
+   narrative). New `POST /rag/answers` waits (≤ 300 s) and returns the finished job in one response, for `/docs`
+   (Swagger shows one response per call, so it can't show "loading" then the answer). Tests: 197 pass + 12 deselected,
+   pyright 0 errors. The browser (`/docs`) was not checked: no browser tools in that session.
 3. Later (user's plan): split the file into modules, rename to camelCase, add a `requirements.txt` for `app/`.
 4. Push `sprint-2` and open a PR to `main` for the RAG work when the user asks (nothing pushed yet).
 
@@ -346,6 +367,9 @@ The active feature directory is recorded in `.specify/feature.json`.
 - **RAG route: `RagService` is one shared instance** (`dependencies.ragService`), unlike the per-request services.
   Don't create it per request or the jobs and loaded models disappear. Jobs are in memory: lost on restart and never
   cleaned up. Tests swap it with `app.dependency_overrides[getRagService]` and must reset the overrides.
+- **`fastapi dev` "not reachable" but port 8000 is open**: check `ps -o pid,state -p <pids>`. State `T` = suspended
+  by Ctrl+Z (happened 2026-11-09). Fix: `fg` in that terminal, or `kill -CONT <reloader pid> <worker pid>`. Stop the
+  server with Ctrl+C, never Ctrl+Z.
 - **RAG route: stopping uvicorn while a job runs waits for that job** (the worker thread isn't a daemon).
 - **RAG route: importing `app.py` now imports torch and the RAG libraries** (through `dependencies.py`), so every
   TestClient test and `uvicorn` start pays ~3 s, but no model is loaded until the first question.
