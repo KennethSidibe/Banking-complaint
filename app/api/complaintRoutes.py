@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.exc import IntegrityError
 from dependencies import getComplaintService
 from services.complaintService import ComplaintService
 from schemas.complaintSchemas import ComplaintResponse, ComplaintCreateBody
+from errors import InvalidInputError
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
 
@@ -24,8 +25,7 @@ def createComplaint(body:ComplaintCreateBody,
             priority=body.priority,
             assignedAnalystId=body.assignedAnalystId
         )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
     except IntegrityError:
         # customerId or assignedAnalystId is not in the db
-        raise HTTPException(status_code=400, detail="Customer or analyst does not exist")
+        # caught here only to give a clearer message than the generic one in errorHandlers.py
+        raise InvalidInputError("Customer or analyst does not exist")
