@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-11-05_
+_Last updated: 2026-11-09_
 
 ## 1. What this project is
 
@@ -197,6 +197,32 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   fixtures"; 3.1.2 says "Allow fake/test repositories". The user reads "fake" as fake data in a real repository instance,
   but `tests/unit` now hits MySQL, so it may not meet that wording. `evidence/unit_test_plan.md` and
   `unit_test_report.txt` still describe the old fakes and must be regenerated before resubmitting.
+- **Git (2026-11-09)**: everything above is committed on `sprint-2` and pushed; PR #3 (`sprint-2` → `main`, a full
+  catch-up since the start of Sprint 1) was merged on 2026-11-09 with a merge commit, so a later PR `sprint-2` → `main`
+  shows only the new commits. The RAG work is committed on `sprint-2` too (user's choice: RAG is part of Sprint 2),
+  local only until pushed. The GitHub repo was renamed to `Banking-complaint`;
+  local `origin` may still use the old `exercise_1_3_1_and_2` URL (GitHub redirects). `.vscode/` stays uncommitted.
+- **RAG pipeline in the app (2026-11-09, Claude on request, NOT committed, works end to end)**:
+  `app/RAG/app_modular_rag.py` is a copy of the user's working `Sprint 2/RAG-Test/app_modular_rag.py` (that project's
+  `HANDOFF.md` explains every stage). Kept as one file and in snake_case **on purpose** (user: "copy as is now"; modules
+  and camelCase come later). Every change is tagged `# App:`. Changes: reads the `.docx` policies instead of the
+  Microsoft PDF (`PyDocxChunker` replaces `PyPdfChunker`/`LCPdfChunker`; only manifest rows with status `Approved`, so
+  `KB-001-OLD` is skipped; paragraphs and tables read in order, table rows as `cell | cell`; each policy split on its
+  own), `Chunk` has `source_id`/`title` (stored as Chroma metadata, shown in the context and sources), chunk ids hash
+  `source_id + text`, policy prompt and test questions, paths relative to the file, collections `policies_py`/`policies_lc`.
+  App-wide Chroma: `app/database/chromaManager.py` (`getChromaClient`, store in `app/database/chromaStore/`, gitignored;
+  chunk cache `app/RAG/chunks/`, gitignored). Store is built fresh on the first real run.
+  Tests: `app/tests/rag/testPolicyReading.py` (4 tests, no model, run in the normal suite, pass) and
+  `testRagPipeline.py` (9 tests, `pytest.mark.rag`, real models + real Ollama, check each stage returns something, not
+  answer quality); no fake Ollama (user's choice). **Verified 2026-11-09 with the real models (user approved the run)**:
+  `pytest -m rag` 9 passed in 1 min 44 s (first run: 78 chunks, all embedded into the fresh store); funnel
+  78 → 30 → 12 → 8 → 5; Python generator 17 s, LangChain generator 56 s. CLI question "Who must approve a compensation
+  payment of CAD 1,000.01?" answered "supervisor approval [1]" citing BUL-2026-01 (correct), 31 s. Normal suite: 186
+  pass + 9 deselected; pyright 0 errors on the 5 new files. After that run the token splitter was moved to load once
+  (see Traps); chunks rebuilt with the fix are identical to the cached 78, but `pytest -m rag` was not rerun.
+  Packages added to `.venv` (no `requirements.txt` for `app/` yet): chromadb 1.5.9, ollama 0.6.3, torch 2.15.0,
+  transformers 5.22.1, sentence-transformers 6.2.0, rank-bm25 0.2.2, langchain-core/-community/-chroma/-ollama/
+  -text-splitters (same versions as RAG-Test), python-docx 1.2.0, pypdf (now unused); no existing package changed.
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
@@ -217,7 +243,9 @@ FastAPI app (`app/`, needs `app/secrets/.env.dev` with `DB_USER`/`DB_HOST`/`DB_P
 ```bash
 cd app
 ../.venv/bin/uvicorn app:app --reload        # add --no-access-log to keep only the json log lines
-../.venv/bin/python -m pytest                       # everything (182): unit, integration, older unittest files
+../.venv/bin/python -m pytest                       # everything except RAG (186): unit, integration, older unittest files, policy reading
+../.venv/bin/python -m pytest -m rag                # RAG pipeline (9): real models + Ollama running, slow, ASK the user before running
+../.venv/bin/python -m RAG.app_modular_rag "question"   # ask the RAG one question (no question = check_generate, 6 LLM calls)
 ../.venv/bin/python -m pytest tests/unit            # needs the course DB; skipped (not failed) if unreachable, except testErrorCatalog
 ../.venv/bin/python -m pytest tests/integration     # needs the course DB; skipped (not failed) if unreachable
 ```
@@ -262,6 +290,15 @@ The active feature directory is recorded in `.specify/feature.json`.
 
 ## 6. Next steps
 
+**RAG (current work, in this order):**
+1. Done: `pytest -m rag` passes (see section 2).
+2. Next: the FastAPI route for the RAG (agreed: only after the backend works and is tested). Loading the funnel is slow,
+   so it should be built once (app startup or a cached dependency), not per request.
+3. Later (user's plan): split the file into modules, rename to camelCase, add a `requirements.txt` for `app/`.
+4. Push `sprint-2` and open a PR to `main` for the RAG work when the user asks (nothing pushed yet).
+
+**Older items:**
+
 0. 2.4.1: check the definitions in the summary against 2.2.2, then commit on a feature
    branch and open the PR "[Consultant name] Read and Analyze Complaint Data with Python (Week 2)".
 1. Review `docs/` backlog + open assumptions CL-A01…A06 (clarification_log.md) with the coach.
@@ -273,6 +310,28 @@ The active feature directory is recorded in `.specify/feature.json`.
 4. Later: specify feature 002 (customer-facing intake).
 
 ## 7. Traps
+
+- **RAG: never run Ollama-backed code without asking.** The Mac has 8 GB; RAG-Test measured 18 s to 3 min per
+  question with heavy swapping. The user works in parallel. `pytest -m rag`, `python -m RAG.app_modular_rag` and
+  `build_funnel` all call Ollama.
+- **RAG: run it as a module from `app/`** (`python -m RAG.app_modular_rag`), not `python RAG/app_modular_rag.py`:
+  the file imports `database.chromaManager`, which only resolves with `app/` on the path.
+- **RAG: `pytest.ini` has `-m "not rag"` in `addopts`.** `pytest tests/rag/testRagPipeline.py` alone deselects
+  everything; pass `-m rag`. The 4 policy-reading tests import torch, which adds ~3 s to every normal run.
+- **RAG: the chunk cache goes stale.** `app/RAG/chunks/chunks_docx.json` is not rebuilt when the policies, manifest
+  or chunk settings change; delete it. Chroma keeps old chunk ids too, so a changed policy also needs its collection
+  rebuilt.
+- **RAG: `build_splitters` loads `all-mpnet-base-v2`.** Calling it per policy loaded the model 12 times (11 s); it is
+  now built once in `PyDocxChunker.load` and passed to `_split`. Keep it out of loops.
+- **RAG: `bm25_k` (100) is bigger than the corpus (78 chunks)**, so BM25 currently keeps every chunk and only the
+  later stages narrow anything. Not a bug, just a setting carried over from the 351-chunk PDF.
+- **python-docx `Document` vs LangChain `Document`**: the RAG file uses `import docx` / `docx.Document(...)` because
+  `from docx import Document` would shadow `langchain_core.documents.Document`.
+- **pip: don't install the RAG packages with plain `pip install`.** Chromadb pulls an opentelemetry exporter that
+  wants 1.45.2 while the app has 1.45.1; versions were pinned with a constraints file (app versions win) so nothing
+  existing moved.
+- **`.gitignore` had no final newline**; appending to it glued the new line onto `documentation/`. Check the end of
+  the file after appending.
 
 - The course "complaints.csv" was really an **Excel workbook** (`file` says "Microsoft Excel
   2007+"); the script stops with "is not a csv text file (is it an excel file?)". The original is
