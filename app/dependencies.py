@@ -9,6 +9,11 @@ from services.customerService import CustomerService
 from services.complaintService import ComplaintService
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
 from services.employeeService import EmployeeService
+from services.ragService import RagService
+
+# one RagService for the whole app, not one per request like the others:
+# it keeps the jobs and the loaded models between requests
+ragService = RagService()
 
 def getSession():
     with Session(engine) as session:
@@ -27,3 +32,6 @@ def getComplaintService(session: Session = Depends(getSession),
                         complaintStatusHistoryService: ComplaintStatusHistoryService = Depends(getComplaintStatusHistoryService),
                         customerService: CustomerService = Depends(getCustomerService)):
     return ComplaintService(ComplaintRepository(session), complaintStatusHistoryService, customerService)
+
+def getRagService():
+    return ragService
