@@ -11,3 +11,5 @@ docs/
 Requirements
 deliverables/
 documentation/
+app/database/chromaStore/
+app/RAG/chunks/
