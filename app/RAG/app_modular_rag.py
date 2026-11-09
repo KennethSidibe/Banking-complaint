@@ -18,11 +18,17 @@ import docx  # App: python-docx reads the .docx policies (replaces pypdf)
 import ollama
 from chromadb.api import ClientAPI
 from docx.table import Table  # App
+from dotenv import load_dotenv  # App: OPENAI_API_KEY lives in secrets/.env.dev
+from openai import OpenAI  # App: OpenAI provider
 from rank_bm25 import BM25Okapi
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings  # App: OpenAI provider
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings  # App: type shared by OpenAI and Ollama embeddings
+from langchain_core.language_models import BaseChatModel  # App: type shared by ChatOpenAI and ChatOllama
 from langchain_ollama import OllamaEmbeddings
+from openai.types.shared import ReasoningEffort  # App
 
 import torch
 from huggingface_hub import hf_hub_download
@@ -54,9 +60,20 @@ from langchain_text_splitters import (
 RAG_DIR = Path(__file__).parent  # App
 POLICIES_DIR = RAG_DIR.parent.parent / "policies"  # App: the policies folder at the repo root
 
+# App: the app loads this file too, this is for running the RAG on its own (python -m RAG.app_modular_rag)
+load_dotenv(RAG_DIR.parent / "secrets" / ".env.dev")
+
+# App: ===== PROVIDER SELECTOR =====
+# "openai": OpenAI embeddings + gpt-6-luna, no late interaction (light on the machine, costs ~$0.0002 a question)
+# "local":  Ollama nomic-embed-text + qwen3-nothink and every local stage (free, but heavy on an 8 GB Mac)
+PROVIDER = "openai"
+
 
 @dataclass(frozen=True)
 class RAG_config():
+    provider: str = "local"  # App: "local" or "openai", picked with PROVIDER above
+    use_late_interaction: bool = True  # App: the ColBERT stage, off for openai
+    reasoning_effort: ReasoningEffort = "none"  # App: openai only, "none" = no thinking
     policies_dir :str = str(POLICIES_DIR)  # App: replaces pdf_path
     manifest_path :str = str(POLICIES_DIR / "05_Manifests_and_Guides" / "knowledge_base_manifest.csv")  # App
     chunks_dir :str = str(RAG_DIR / "chunks")  # App: the chunk cache lives in RAG/
@@ -84,7 +101,18 @@ class RAG_config():
     llm_model: str = "qwen3-nothink:latest"  # Step 6
 
 
-CONFIG = RAG_config()
+# App: one config per provider. Each has its own Chroma collections, because OpenAI vectors
+# have 1536 numbers and nomic-embed-text ones 768, they can't share a collection
+LOCAL_CONFIG = RAG_config()
+OPENAI_CONFIG = RAG_config(
+    provider="openai",
+    EMBED_MODEL="text-embedding-3-small",
+    llm_model="gpt-6-luna",
+    collection_py="policies_py_openai",
+    collection_lc="policies_lc_openai",
+    use_late_interaction=False,
+)
+CONFIG = OPENAI_CONFIG if PROVIDER == "openai" else LOCAL_CONFIG
 
 # App: questions about the bank policies, the last one is not in them on purpose
 TEST_QUERIES = [
@@ -374,6 +402,42 @@ def chunk_metadata(chunk: Chunk) -> dict[str, str]:  # App
     return {"source_id": chunk.source_id, "title": chunk.title}
 
 
+# App: ===== OPENAI CLIENT AND EMBEDDINGS FOR BOTH PROVIDERS =====
+openai_client: OpenAI | None = None
+
+def get_openai_client() -> OpenAI:
+    """Create the OpenAI client once. It reads OPENAI_API_KEY from the environment."""
+    global openai_client
+    if openai_client is None:
+        openai_client = OpenAI()
+    return openai_client
+
+# nomic-embed-text was trained with these prefixes, OpenAI's models don't use them
+def document_prefix(cfg: RAG_config) -> str:
+    return "" if cfg.provider == "openai" else "search_document: "
+
+def query_prefix(cfg: RAG_config) -> str:
+    return "" if cfg.provider == "openai" else "search_query: "
+
+def embed_documents(cfg: RAG_config, texts: list[str]) -> list[list[float]]:
+    """Return one vector per text, from OpenAI or Ollama depending on the provider."""
+    texts = [document_prefix(cfg) + text for text in texts]
+    if cfg.provider == "openai":
+        response = get_openai_client().embeddings.create(model=cfg.EMBED_MODEL, input=texts)
+        return [item.embedding for item in response.data]
+    response = ollama.embed(model=cfg.EMBED_MODEL, input=texts)
+    return [list(vector) for vector in response.embeddings]
+
+def embed_query(cfg: RAG_config, query: str) -> list[float]:
+    """Return the question's vector, from OpenAI or Ollama depending on the provider."""
+    text = query_prefix(cfg) + query
+    if cfg.provider == "openai":
+        response = get_openai_client().embeddings.create(model=cfg.EMBED_MODEL, input=[text])
+        return response.data[0].embedding
+    response = ollama.embed(model=cfg.EMBED_MODEL, input=text)
+    return list(response.embeddings[0])
+
+
 class PyBiEncoderReranker(Reranker):
     """Python version: embed with Ollama and search with Chroma directly."""
 
@@ -410,11 +474,10 @@ class PyBiEncoderReranker(Reranker):
 
         for start in range(0, len(missing), batch_size):
             batch = missing[start:start+batch_size]
-            texts = ["search_document: "+ chunk.text for chunk in batch]
-            response = ollama.embed(model=self.cfg.EMBED_MODEL, input=texts)
+            vectors = embed_documents(self.cfg, [chunk.text for chunk in batch])  # App: OpenAI or Ollama
             self.collection.upsert(
                 ids= [chunk.id for chunk in batch],
-                embeddings=[list(vector) for vector in response.embeddings],
+                embeddings=[list(vector) for vector in vectors],  # App
                 documents = [chunk.text for chunk in batch],
                 metadatas=[chunk_metadata(chunk) for chunk in batch],  # App
             )
@@ -423,8 +486,7 @@ class PyBiEncoderReranker(Reranker):
         candidates_by_id = {
             candidate.chunk.id:candidate for candidate in candidates
         }
-        response = ollama.embed(model=self.cfg.EMBED_MODEL, input="search_query: "+query)
-        query_embedding = response.embeddings[0]
+        query_embedding = embed_query(self.cfg, query)  # App: OpenAI or Ollama
 
         results = self.collection.query(
             query_embeddings=[query_embedding],
@@ -450,7 +512,12 @@ class LCBiEncoderReranker(Reranker):
 
     def __init__(self, cfg: RAG_config) -> None:
         self.cfg = cfg
-        embeddings = OllamaEmbeddings(model=cfg.EMBED_MODEL)
+        # App: OpenAI or Ollama, both are LangChain Embeddings so Chroma takes either
+        embeddings: Embeddings
+        if cfg.provider == "openai":
+            embeddings = OpenAIEmbeddings(model=cfg.EMBED_MODEL)
+        else:
+            embeddings = OllamaEmbeddings(model=cfg.EMBED_MODEL)
         self.store = Chroma(
             client=get_chroma_client(cfg),
             collection_name=cfg.collection_lc,
@@ -469,7 +536,7 @@ class LCBiEncoderReranker(Reranker):
         batch_size = self.cfg.embed_batch_size
         for start in range(0, len(missing), batch_size):
             batch = missing[start : start + batch_size]
-            texts = ["search_document: " + chunk.text for chunk in batch]
+            texts = [document_prefix(self.cfg) + chunk.text for chunk in batch]  # App: prefix only for nomic
             self.store.add_texts(
                 texts,
                 metadatas=[chunk_metadata(chunk) for chunk in batch],  # App
@@ -480,7 +547,7 @@ class LCBiEncoderReranker(Reranker):
         candidates_by_id = {candidate.chunk.id: candidate for candidate in candidates}
 
         results = self.store.similarity_search_with_score(
-            "search_query: " + query,
+            query_prefix(self.cfg) + query,  # App: prefix only for nomic
             k=self.cfg.bi_encoder_k,
             ids=list(candidates_by_id),
         )
@@ -614,8 +681,20 @@ class PyGenerator(Generator):
         self.cfg = cfg
 
     def generate(self, query: str, context: str) -> str:
-        """Ask the local LLM to answer from the context only."""
+        """Ask the LLM to answer from the context only."""
         user_message = USER_PROMPT.format(context=context, question=query)
+        # App: OpenAI. No temperature: reasoning models such as gpt-6-luna may refuse it
+        if self.cfg.provider == "openai":
+            openai_response = get_openai_client().chat.completions.create(
+                model=self.cfg.llm_model,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": user_message},
+                ],
+                reasoning_effort=self.cfg.reasoning_effort,
+            )
+            return openai_response.choices[0].message.content or ""
+
         response = ollama.chat(
             model=self.cfg.llm_model,
             messages=[
@@ -636,7 +715,12 @@ class LCGenerator(Generator):
         prompt = ChatPromptTemplate.from_messages(
             [("system", SYSTEM_PROMPT), ("human", USER_PROMPT)]
         )
-        model = ChatOllama(model=cfg.llm_model, temperature=0)
+        # App: OpenAI or Ollama, the rest of the chain doesn't change
+        model: BaseChatModel
+        if cfg.provider == "openai":
+            model = ChatOpenAI(model=cfg.llm_model, reasoning_effort=cfg.reasoning_effort)
+        else:
+            model = ChatOllama(model=cfg.llm_model, temperature=0)
         self.chain = prompt | model | StrOutputParser()
 
     def generate(self, query: str, context: str) -> str:
@@ -652,11 +736,11 @@ def build_funnel(cfg: RAG_config) -> tuple[Retriever, list[Reranker]]:
     bi_encoder = PyBiEncoderReranker(cfg)
     bi_encoder.index(chunks)
 
-    rerankers: list[Reranker] = [
-        bi_encoder,
-        LateInteractionReranker(cfg),
-        PyCrossEncoderReranker(cfg),
-    ]
+    rerankers: list[Reranker] = [bi_encoder]
+    # App: off for openai, it is the heaviest local stage and barely changed the results in RAG-Test
+    if cfg.use_late_interaction:
+        rerankers.append(LateInteractionReranker(cfg))
+    rerankers.append(PyCrossEncoderReranker(cfg))
     return retriever, rerankers
 
 
