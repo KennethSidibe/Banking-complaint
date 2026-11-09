@@ -246,6 +246,9 @@ cd app
 ../.venv/bin/python -m pytest                       # everything except RAG (186): unit, integration, older unittest files, policy reading
 ../.venv/bin/python -m pytest -m rag                # RAG pipeline (9): real models + Ollama running, slow, ASK the user before running
 ../.venv/bin/python -m RAG.app_modular_rag "question"   # ask the RAG one question (no question = check_generate, 6 LLM calls)
+# RAG over HTTP (server running): start a job, then ask for it until status is done
+curl -s -X POST localhost:8000/rag/questions -H 'Content-Type: application/json' -d '{"question": "Who must approve CAD 1,000.01?"}'
+curl -s localhost:8000/rag/questions/<jobId>
 ../.venv/bin/python -m pytest tests/unit            # needs the course DB; skipped (not failed) if unreachable, except testErrorCatalog
 ../.venv/bin/python -m pytest tests/integration     # needs the course DB; skipped (not failed) if unreachable
 ```
@@ -292,8 +295,25 @@ The active feature directory is recorded in `.specify/feature.json`.
 
 **RAG (current work, in this order):**
 1. Done: `pytest -m rag` passes (see section 2).
-2. Next: the FastAPI route for the RAG (agreed: only after the backend works and is tested). Loading the funnel is slow,
-   so it should be built once (app startup or a cached dependency), not per request.
+2. Written, NOT committed, model tests NOT run (2026-11-09): the RAG route, a polling job API. Files:
+   `api/ragRoutes.py` (`POST /rag/questions` → 202 `{jobId, status: "loading", question}`; `GET /rag/questions/{jobId}`
+   → `loading` / `done` with `result` / `failed` with `error`), `schemas/ragSchemas.py`, `services/ragService.py`
+   (`RagService`: jobs in a dict in memory, a `ThreadPoolExecutor(max_workers=1)` as the queue, the funnel built by the
+   first job, `modelSeconds` = generation only, `totalSeconds` = whole job incl. model loading on the first one,
+   `PyGenerator`, sources = the 5 context chunks with `number`/`sourceId`/`title`/`preview` (first 100 chars)),
+   `errors.RagJobNotFoundError` (404 `RAG_JOB_NOT_FOUND`, not in the catalog), `dependencies.ragService` (one instance
+   for the app) + `getRagService`, router in `app.py`. User's choices: polling (not streaming), load on first question
+   (not at startup), queue (not 409), both timings. Tests: `tests/rag/testRagRoutes.py` (4: 422s, 404) and
+   `testRagService.py` (2: unknown job, `failed` path by replacing `answerQuestion` on a real instance) run in the normal
+   suite: 192 pass + 10 deselected. `testRagRoutesWithModel.py` (rag marker, 2 questions through the queue, reuses the
+   session `funnel`). **Verified 2026-11-09 with the real models (user approved): `pytest -m rag` 10 passed in 2 min
+   27 s**; the route test took 73 s for 2 queued questions, the 2nd job was `loading` while the 1st ran, both ended
+   `done`. pyright: 0 errors in the new files. **Checked and closed:** in that run the first `POST /rag/questions`
+   took 12.3 s to return its 202. Not reproduced in 4 more tries (50 ms, 450 ms, 453 ms, 1 ms), including with qwen
+   warm and ~11 GB swap in use. A heartbeat thread (wakes every 10 ms) never stalled while the funnel ran in the worker,
+   so the job doesn't hold the GIL against requests. That run was slow overall (147 s vs 48–64 s for the same tests
+   later), so it was a machine-wide memory stall, not the code. No code change. ~0.45 s on a fresh client's first
+   request is normal. The user reviews the code next, then it is committed on `sprint-2`. No push.
 3. Later (user's plan): split the file into modules, rename to camelCase, add a `requirements.txt` for `app/`.
 4. Push `sprint-2` and open a PR to `main` for the RAG work when the user asks (nothing pushed yet).
 
@@ -323,6 +343,14 @@ The active feature directory is recorded in `.specify/feature.json`.
   rebuilt.
 - **RAG: `build_splitters` loads `all-mpnet-base-v2`.** Calling it per policy loaded the model 12 times (11 s); it is
   now built once in `PyDocxChunker.load` and passed to `_split`. Keep it out of loops.
+- **RAG route: `RagService` is one shared instance** (`dependencies.ragService`), unlike the per-request services.
+  Don't create it per request or the jobs and loaded models disappear. Jobs are in memory: lost on restart and never
+  cleaned up. Tests swap it with `app.dependency_overrides[getRagService]` and must reset the overrides.
+- **RAG route: stopping uvicorn while a job runs waits for that job** (the worker thread isn't a daemon).
+- **RAG route: importing `app.py` now imports torch and the RAG libraries** (through `dependencies.py`), so every
+  TestClient test and `uvicorn` start pays ~3 s, but no model is loaded until the first question.
+- **pyright: `app.py` lines 27–31 have 5 errors** (`add_exception_handler` with handlers typed to one exception). They
+  were there before the RAG work and don't affect running.
 - **RAG: `bm25_k` (100) is bigger than the corpus (78 chunks)**, so BM25 currently keeps every chunk and only the
   later stages narrow anything. Not a bug, just a setting carried over from the 351-chunk PDF.
 - **python-docx `Document` vs LangChain `Document`**: the RAG file uses `import docx` / `docx.Document(...)` because
