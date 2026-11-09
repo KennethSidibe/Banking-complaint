@@ -25,6 +25,11 @@ class StatusHistoryNotFoundError(AppError):
     code = "STATUS_HISTORY_NOT_FOUND"
     statusCode = 404
 
+# not in the catalog either, unknown job id on GET /rag/questions/{jobId}
+class RagJobNotFoundError(AppError):
+    code = "RAG_JOB_NOT_FOUND"
+    statusCode = 404
+
 class InvalidStatusTransitionError(AppError):
     code = "INVALID_STATUS_TRANSITION"
     statusCode = 409
