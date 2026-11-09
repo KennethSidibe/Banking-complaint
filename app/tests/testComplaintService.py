@@ -1,125 +1,83 @@
 import unittest
 
-from models.models import Complaint
 from models.Enums import ComplaintCategory, ComplaintPriority, ComplaintStatus, ComplaintChannel
+from repositories.complaintRepositories import ComplaintRepository
+from repositories.complaintStatusHistoryRepository import ComplaintStatusHistoryRepository
+from repositories.customerRepositories import CustomerRepository
 from services.complaintService import ComplaintService
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
-
-# Fake repository: keeps complaints in a dict instead of the database
-class FakeComplaintRepository:
-
-    def __init__(self):
-        self.complaints = {
-            "CMP001": Complaint(complaintId="CMP001", customerId="CUS001",
-                                category=ComplaintCategory.FEE_DISPUTE, priority=ComplaintPriority.LOW,
-                                status=ComplaintStatus.OPEN, assignedAnalystId="EMP001"),
-            "CMP002": Complaint(complaintId="CMP002", customerId="CUS002",
-                                category=ComplaintCategory.CARD_ISSUE, priority=ComplaintPriority.HIGH,
-                                status=ComplaintStatus.CLOSED, assignedAnalystId="EMP002"),
-        }
-        self.committed = False
-
-    def getComplaintById(self, complaintId):
-        return self.complaints.get(complaintId)
-
-    def getComplaints(self):
-        return list(self.complaints.values())
-
-    def getLastComplaintId(self):
-        if len(self.complaints) == 0:
-            return None
-        return max(self.complaints.keys())
-
-    def addComplaint(self, complaintId, customerId, channel, category, complaintText, priority, status, assignedAnalystId):
-        complaint = Complaint(complaintId=complaintId, customerId=customerId, channel=channel,
-                              category=category, complaintText=complaintText, priority=priority,
-                              status=status, assignedAnalystId=assignedAnalystId)
-        self.complaints[complaintId] = complaint
-        return complaint
-
-    def updateComplaintCategory(self, complaintId, newCategory):
-        self.complaints[complaintId].category = newCategory
-        return 1
-
-    def updateStatus(self, complaintId, newStatus):
-        self.complaints[complaintId].status = newStatus
-        return 1
-
-    def updateAssignedAnalystId(self, complaintId, newAnalystId):
-        self.complaints[complaintId].assignedAnalystId = newAnalystId
-        return 1
-
-    def commitChanges(self):
-        self.committed = True
-
-# Fake history repository: keeps history rows in a list
-class FakeComplaintStatusHistoryRepository:
-
-    def __init__(self):
-        self.rows = []
-        self.committed = False
-
-    def addStatusHistory(self, complaintId, oldStatus, newStatus, changedBy, comments=None):
-        row = {"complaintId": complaintId, "oldStatus": oldStatus, "newStatus": newStatus,
-               "changedBy": changedBy, "comments": comments}
-        self.rows.append(row)
-        return row
-
-    def commitChanges(self):
-        self.committed = True
+from services.customerService import CustomerService
+from tests.fakeData import startTestTransaction, endTestTransaction
 
 class TestComplaintService(unittest.TestCase):
 
     def setUp(self):
-        self.repo = FakeComplaintRepository()
-        self.historyRepo = FakeComplaintStatusHistoryRepository()
-        self.service = ComplaintService(self.repo, ComplaintStatusHistoryService(self.historyRepo))
+        self.connection, self.outerTransaction, self.session = startTestTransaction()
+        self.repo = ComplaintRepository(self.session)
+        self.historyRepo = ComplaintStatusHistoryRepository(self.session)
+        self.service = ComplaintService(self.repo, ComplaintStatusHistoryService(self.historyRepo), CustomerService(CustomerRepository(self.session)))
+
+    def tearDown(self):
+        endTestTransaction(self.connection, self.outerTransaction, self.session)
+
+    # rollback throws away anything not committed, so what is still there was really saved
+    def readSavedComplaint(self, complaintId):
+        self.session.rollback()
+        return self.repo.getComplaintById(complaintId)
 
     # getting complaints
 
     def testGetComplaint(self):
-        complaint = self.service.getComplaint("CMP001")
-        self.assertEqual(complaint.customerId, "CUS001")
+        complaint = self.service.getComplaint("CMP900")
+        self.assertEqual(complaint.customerId, "CUS900")
 
     def testGetMissingComplaintRaises(self):
         with self.assertRaises(ValueError):
             self.service.getComplaint("NOPE")
 
     def testGetAllComplaints(self):
-        self.assertEqual(len(self.service.getAllComplaints()), 2)
+        complaintIds = [complaint.complaintId for complaint in self.service.getAllComplaints()]
+        self.assertIn("CMP900", complaintIds)
+        self.assertIn("CMP903", complaintIds)
 
     def testGetAllComplaintsEmptyReturnsEmptyList(self):
-        self.repo.complaints = {}
+        # the real table is never empty, so this one method pretends it is
+        self.repo.getComplaints = lambda: []
         self.assertEqual(self.service.getAllComplaints(), [])
 
     # creating complaints
 
     def testCreateComplaint(self):
-        complaint = self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
-                                                 "Charged twice", ComplaintPriority.HIGH, "EMP001")
+        complaint = self.service.createComplaint("CUS900", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                                 "Charged twice", ComplaintPriority.HIGH, "EMP900")
 
-        self.assertEqual(complaint.complaintId, "CMP003")
+        self.assertEqual(complaint.complaintId, "CMP904")
         self.assertEqual(complaint.status, ComplaintStatus.OPEN)
-        self.assertTrue(self.repo.committed)
+        self.assertIsNotNone(self.readSavedComplaint("CMP904"))
 
     def testCreateComplaintAddsOpenHistory(self):
-        self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
-                                     "Charged twice", None, "EMP001")
+        self.service.createComplaint("CUS900", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                     "Charged twice", None, "EMP900")
 
-        self.assertEqual(len(self.historyRepo.rows), 1)
-        row = self.historyRepo.rows[0]
-        self.assertEqual(row["complaintId"], "CMP003")
-        self.assertIsNone(row["oldStatus"])
-        self.assertEqual(row["newStatus"], ComplaintStatus.OPEN)
-        self.assertEqual(row["changedBy"], "EMP001")
+        rows = self.historyRepo.getStatusHistoryByComplaintId("CMP904")
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0].oldStatus)
+        self.assertEqual(rows[0].newStatus, ComplaintStatus.OPEN)
+        self.assertEqual(rows[0].changedBy, "EMP900")
+
+    def testCreateComplaintUnknownCustomerIsRejected(self):
+        with self.assertRaises(ValueError):
+            self.service.createComplaint("NOPE", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                         "Charged twice", None, "EMP900")
+
+        self.assertIsNone(self.readSavedComplaint("CMP904"))
 
     def testCreateComplaintEmptyTextIsRejected(self):
         with self.assertRaises(ValueError):
-            self.service.createComplaint("CUS001", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
-                                         "   ", None, "EMP001")
+            self.service.createComplaint("CUS900", ComplaintChannel.EMAIL, ComplaintCategory.FEE_DISPUTE,
+                                         "   ", None, "EMP900")
 
-        self.assertNotIn("CMP003", self.repo.complaints)
-        self.assertFalse(self.repo.committed)
+        self.assertIsNone(self.readSavedComplaint("CMP904"))
 
     def testFirstComplaintId(self):
         self.assertEqual(self.service.generateNewComplaintId(None), "CMP001")
@@ -128,65 +86,63 @@ class TestComplaintService(unittest.TestCase):
     # category
 
     def testUpdateCategory(self):
-        self.service.updateComplaintCategory("CMP001", "Card Issue")
+        self.service.updateComplaintCategory("CMP900", "Card Issue")
 
-        self.assertEqual(self.repo.complaints["CMP001"].category, ComplaintCategory.CARD_ISSUE)
-        self.assertTrue(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP900").category, ComplaintCategory.CARD_ISSUE)
 
     def testWrongCategoryIsRejected(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintCategory("CMP001", "Gold")
+            self.service.updateComplaintCategory("CMP900", "Gold")
 
-        self.assertFalse(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP900").category, ComplaintCategory.FEE_DISPUTE)
 
     # status flow
 
     def testStatusMovesForward(self):
-        self.service.updateComplaintStatus("CMP001", "IN_PROGRESS", "EMP001")
+        self.service.updateComplaintStatus("CMP900", "IN_PROGRESS", "EMP900")
 
-        self.assertEqual(self.repo.complaints["CMP001"].status, ComplaintStatus.IN_PROGRESS)
-        self.assertIsInstance(self.repo.complaints["CMP001"].status, ComplaintStatus)
-        self.assertTrue(self.repo.committed)
+        complaint = self.readSavedComplaint("CMP900")
+        self.assertEqual(complaint.status, ComplaintStatus.IN_PROGRESS)
+        self.assertIsInstance(complaint.status, ComplaintStatus)
 
     def testStatusCannotSkipSteps(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP001", "CLOSED", "EMP001")
+            self.service.updateComplaintStatus("CMP900", "CLOSED", "EMP900")
 
-        self.assertEqual(self.repo.complaints["CMP001"].status, ComplaintStatus.OPEN)
-        self.assertFalse(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP900").status, ComplaintStatus.OPEN)
 
     def testClosedComplaintCannotReopen(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP002", "OPEN", "EMP001")
+            self.service.updateComplaintStatus("CMP903", "OPEN", "EMP900")
 
-        self.assertFalse(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP903").status, ComplaintStatus.CLOSED)
 
     def testWrongStatusIsRejected(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP001", "DELETED", "EMP001")
+            self.service.updateComplaintStatus("CMP900", "DELETED", "EMP900")
 
-        self.assertFalse(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP900").status, ComplaintStatus.OPEN)
 
     def testStatusMissingComplaint(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("NOPE", "IN_PROGRESS", "EMP001")
+            self.service.updateComplaintStatus("NOPE", "IN_PROGRESS", "EMP900")
 
     def testStatusChangeAddsHistory(self):
-        self.service.updateComplaintStatus("CMP001", "IN_PROGRESS", "EMP001", "picked up")
+        self.service.updateComplaintStatus("CMP900", "IN_PROGRESS", "EMP900", "picked up")
 
-        self.assertEqual(len(self.historyRepo.rows), 1)
-        row = self.historyRepo.rows[0]
-        self.assertEqual(row["oldStatus"], ComplaintStatus.OPEN)
-        self.assertEqual(row["newStatus"], ComplaintStatus.IN_PROGRESS)
-        self.assertEqual(row["changedBy"], "EMP001")
-        self.assertEqual(row["comments"], "picked up")
-        self.assertTrue(self.historyRepo.committed)
+        self.session.rollback()
+        rows = self.historyRepo.getStatusHistoryByComplaintId("CMP900")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].oldStatus, ComplaintStatus.OPEN)
+        self.assertEqual(rows[0].newStatus, ComplaintStatus.IN_PROGRESS)
+        self.assertEqual(rows[0].changedBy, "EMP900")
+        self.assertEqual(rows[0].comments, "picked up")
 
     def testRejectedStatusAddsNoHistory(self):
         with self.assertRaises(ValueError):
-            self.service.updateComplaintStatus("CMP001", "CLOSED", "EMP001")
+            self.service.updateComplaintStatus("CMP900", "CLOSED", "EMP900")
 
-        self.assertEqual(len(self.historyRepo.rows), 0)
+        self.assertEqual(len(self.historyRepo.getStatusHistoryByComplaintId("CMP900")), 0)
 
     def testIsStatusAllowed(self):
         self.assertTrue(self.service.isStatusAllowed(ComplaintStatus.OPEN, ComplaintStatus.IN_PROGRESS))
@@ -195,16 +151,13 @@ class TestComplaintService(unittest.TestCase):
     # analyst
 
     def testUpdateAnalyst(self):
-        self.service.updateAssignedAnalyst("CMP001", "EMP006")
+        self.service.updateAssignedAnalyst("CMP900", "EMP001")
 
-        self.assertEqual(self.repo.complaints["CMP001"].assignedAnalystId, "EMP006")
-        self.assertTrue(self.repo.committed)
+        self.assertEqual(self.readSavedComplaint("CMP900").assignedAnalystId, "EMP001")
 
     def testUpdateAnalystMissingComplaint(self):
         with self.assertRaises(ValueError):
-            self.service.updateAssignedAnalyst("NOPE", "EMP006")
-
-        self.assertFalse(self.repo.committed)
+            self.service.updateAssignedAnalyst("NOPE", "EMP900")
 
 if __name__ == "__main__":
     unittest.main()

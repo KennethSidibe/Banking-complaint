@@ -1,46 +1,26 @@
 import unittest
 
-from models.models import Customer
-from models.Enums import CustomerSegment
+from repositories.customerRepositories import CustomerRepository
 from services.customerService import CustomerService
-
-# Fake repository: keeps customers in a dict instead of the database
-class FakeCustomerRepository:
-
-    def __init__(self):
-        self.customers = {
-            "CUS001": Customer(customerId="CUS001", firstName="William", lastName="Test",
-                               email="old@email.com", segment=CustomerSegment.RETAIL)
-        }
-        self.committed = False
-
-    def getById(self, customerId):
-        return self.customers.get(customerId)
-
-    def updateCustomerEmail(self, customerId, newEmail):
-        customer = self.customers.get(customerId)
-        if customer is None:
-            return 0
-        customer.email = newEmail
-        return 1
-
-    def commitChanges(self):
-        self.committed = True
-
-# Same fake, but the update finds no row (customer deleted between the two steps)
-class FakeRepositoryUpdateFails(FakeCustomerRepository):
-
-    def updateCustomerEmail(self, customerId, newEmail):
-        return 0
+from tests.fakeData import startTestTransaction, endTestTransaction
 
 class TestCustomerService(unittest.TestCase):
 
     def setUp(self):
-        self.repo = FakeCustomerRepository()
+        self.connection, self.outerTransaction, self.session = startTestTransaction()
+        self.repo = CustomerRepository(self.session)
         self.service = CustomerService(self.repo)
 
+    def tearDown(self):
+        endTestTransaction(self.connection, self.outerTransaction, self.session)
+
+    # rollback throws away anything not committed, so what is still there was really saved
+    def readSavedEmail(self, customerId):
+        self.session.rollback()
+        return self.repo.getById(customerId).email
+
     def testGetCustomer(self):
-        customer = self.service.getCustomer("CUS001")
+        customer = self.service.getCustomer("CUS900")
         self.assertEqual(customer.firstName, "William")
 
     def testGetMissingCustomerRaises(self):
@@ -48,25 +28,23 @@ class TestCustomerService(unittest.TestCase):
             self.service.getCustomer("NOPE")
 
     def testEditEmail(self):
-        customer = self.service.editCustomerEmail("CUS001", "new@email.com")
+        customer = self.service.editCustomerEmail("CUS900", "new@email.com")
 
         self.assertEqual(customer.email, "new@email.com")
-        self.assertTrue(self.repo.committed)
+        self.assertEqual(self.readSavedEmail("CUS900"), "new@email.com")
 
     def testEditEmailMissingCustomer(self):
         with self.assertRaises(ValueError):
             self.service.editCustomerEmail("NOPE", "new@email.com")
 
-        self.assertFalse(self.repo.committed)
-
     def testEditEmailUpdateFails(self):
-        repo = FakeRepositoryUpdateFails()
-        service = CustomerService(repo)
+        # the customer exists when checked but the update finds no row (deleted in between)
+        self.repo.updateCustomerEmail = lambda customerId, newEmail: 0
 
         with self.assertRaises(ValueError):
-            service.editCustomerEmail("CUS001", "new@email.com")
+            self.service.editCustomerEmail("CUS900", "new@email.com")
 
-        self.assertFalse(repo.committed)
+        self.assertEqual(self.readSavedEmail("CUS900"), "old@email.com")
 
 if __name__ == "__main__":
     unittest.main()
