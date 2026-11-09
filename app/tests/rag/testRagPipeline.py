@@ -35,6 +35,12 @@ def testBm25ReturnsCandidates(stageResults):
     assert 0 < len(candidates) <= CONFIG.bm25_k
 
 
+def testFunnelUsesTheSelectedProvider(funnel):
+    _, rerankers = funnel
+    names = [reranker.name for reranker in rerankers]
+    assert ("late_interaction" in names) == CONFIG.use_late_interaction
+
+
 def testBiEncoderReturnsCandidates(stageResults):
     candidates = stageResults["bi_encoder"]
     assert 0 < len(candidates) <= CONFIG.bi_encoder_k
@@ -44,6 +50,8 @@ def testBiEncoderReturnsCandidates(stageResults):
 
 
 def testLateInteractionReturnsCandidates(stageResults):
+    if not CONFIG.use_late_interaction:
+        pytest.skip("late interaction is off for this provider")
     candidates = stageResults["late_interaction"]
     assert 0 < len(candidates) <= CONFIG.late_k
 
@@ -55,8 +63,8 @@ def testCrossEncoderReturnsCandidates(stageResults):
     candidates = stageResults["cross_encoder"]
     assert 0 < len(candidates) <= CONFIG.cross_encoder_k
 
-    # every stage has written its score in the trail
-    assert set(candidates[0].trail) == {"bm25", "bi_encoder", "late_interaction", "cross_encoder"}
+    # every stage that ran has written its score in the trail
+    assert set(candidates[0].trail) == set(stageResults)
 
 
 def testContextHasNumberedSources(stageResults):

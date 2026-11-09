@@ -55,3 +55,13 @@ def testQuestionsStartLoadingThenFinishOneAfterTheOther(client):
             assert source["sourceId"]
             assert len(source["preview"]) <= 100
         assert 0 < result["modelSeconds"] <= result["totalSeconds"]
+
+
+def testAnswersRouteReturnsTheFinishedAnswerInOneResponse(client):
+    response = client.post("/rag/answers", json={"question": TEST_QUERIES[0]})
+
+    assert response.status_code == 200
+    job = response.json()
+    assert job["status"] == "done", job["error"]
+    assert job["result"]["answer"].strip()
+    assert len(job["result"]["sources"]) > 0

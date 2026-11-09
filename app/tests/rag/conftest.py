@@ -1,3 +1,5 @@
+import os
+
 import ollama
 import pytest
 
@@ -10,9 +12,15 @@ from RAG.app_modular_rag import (
 )
 
 
+# the tests use whichever provider PROVIDER selects in RAG/app_modular_rag.py
+# skip instead of fail when that provider can't be reached
 @pytest.fixture(scope="session")
-def ollamaReady():
-    # skip instead of fail when ollama is closed or a model is missing
+def providerReady():
+    if CONFIG.provider == "openai":
+        if not os.getenv("OPENAI_API_KEY"):
+            pytest.skip("OPENAI_API_KEY is not set in secrets/.env.dev")
+        return
+
     try:
         installed = [model.model or "" for model in ollama.list().models]
     except Exception:
@@ -29,7 +37,7 @@ def chunks():
 
 # building the funnel loads every model and embeds new chunks, so it runs once for all the tests
 @pytest.fixture(scope="session")
-def funnel(ollamaReady):
+def funnel(providerReady):
     return build_funnel(CONFIG)
 
 
