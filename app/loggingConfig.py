@@ -11,6 +11,12 @@ logFields = {
     "durationMs": "duration_ms",
     "errorCode": "error_code",
     "errorType": "error_type",
+    # RAG job lines (services/ragService.py)
+    "jobId": "job_id",
+    "answer": "answer",
+    "sources": "sources",
+    "modelSeconds": "model_seconds",
+    "totalSeconds": "total_seconds",
 }
 
 # turns every log record into one line of json
