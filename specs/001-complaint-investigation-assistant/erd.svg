@@ -1,0 +1,411 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1530" height="1050" viewBox="0 0 1530 1050" font-family="Arial, Helvetica, sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="30" y="38" font-size="22" font-weight="bold">Complaint Investigation Assistant — ERD</text>
+<text x="30" y="60" font-size="13" fill="#555">Sprint 1 · based on specs/001-complaint-investigation-assistant/data-model.md</text>
+<polyline points="570,400 650,400" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="578.0" y1="407.0" x2="578.0" y2="393.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="589.0" cy="400.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<line x1="636.0" y1="400.0" x2="650.0" y2="408.0" stroke="#222" stroke-width="1.6"/>
+<line x1="636.0" y1="400.0" x2="650.0" y2="400.0" stroke="#222" stroke-width="1.6"/>
+<line x1="636.0" y1="400.0" x2="650.0" y2="392.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="629.0" cy="400.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="610" y="392" font-size="12" font-style="italic" fill="#555" text-anchor="middle">assigned</text>
+<polyline points="880,400 960,400" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="888.0" y1="407.0" x2="888.0" y2="393.0" stroke="#222" stroke-width="1.6"/>
+<line x1="894.0" y1="407.0" x2="894.0" y2="393.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="400.0" x2="960.0" y2="408.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="400.0" x2="960.0" y2="400.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="400.0" x2="960.0" y2="392.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="939.0" cy="400.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="920" y="392" font-size="12" font-style="italic" fill="#555" text-anchor="middle">has</text>
+<polyline points="1190,400 1270,400" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="1198.0" y1="407.0" x2="1198.0" y2="393.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1204.0" y1="407.0" x2="1204.0" y2="393.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="400.0" x2="1270.0" y2="408.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="400.0" x2="1270.0" y2="400.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="400.0" x2="1270.0" y2="392.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1249.0" cy="400.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1230" y="392" font-size="12" font-style="italic" fill="#555" text-anchor="middle">sent for</text>
+<polyline points="765.0,340 765.0,236" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="772.0" y1="332.0" x2="758.0" y2="332.0" stroke="#222" stroke-width="1.6"/>
+<line x1="772.0" y1="326.0" x2="758.0" y2="326.0" stroke="#222" stroke-width="1.6"/>
+<line x1="765.0" y1="250.0" x2="773.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="765.0" y1="250.0" x2="765.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="765.0" y1="250.0" x2="757.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="765.0" cy="257.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="739.0" y="290" font-size="12" font-style="italic" fill="#555" text-anchor="middle">tracks</text>
+<polyline points="680,340 680,300 455.0,300 455.0,236" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="687.0" y1="332.0" x2="673.0" y2="332.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="680.0" cy="321.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<line x1="455.0" y1="250.0" x2="463.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="455.0" y1="250.0" x2="455.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="455.0" y1="250.0" x2="447.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="455.0" cy="257.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="520" y="294" font-size="12" font-style="italic" fill="#555" text-anchor="middle">logged in</text>
+<polyline points="800,340 800,270 1020,270 1020,236" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="807.0" y1="332.0" x2="793.0" y2="332.0" stroke="#222" stroke-width="1.6"/>
+<line x1="807.0" y1="326.0" x2="793.0" y2="326.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1020.0" y1="250.0" x2="1028.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1020.0" y1="250.0" x2="1020.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1020.0" y1="250.0" x2="1012.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1020.0" cy="257.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="900" y="264" font-size="12" font-style="italic" fill="#555" text-anchor="middle">extracted into</text>
+<polyline points="850,340 850,305 1330,305 1330,236" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="857.0" y1="332.0" x2="843.0" y2="332.0" stroke="#222" stroke-width="1.6"/>
+<line x1="857.0" y1="326.0" x2="843.0" y2="326.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="250.0" x2="1338.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="250.0" x2="1330.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="250.0" x2="1322.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1330.0" cy="257.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1130" y="299" font-size="12" font-style="italic" fill="#555" text-anchor="middle">answered by</text>
+<polyline points="1440,340 1440,236" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="1447.0" y1="332.0" x2="1433.0" y2="332.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1440.0" cy="321.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<line x1="1440.0" y1="250.0" x2="1448.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1440.0" y1="250.0" x2="1440.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1440.0" y1="250.0" x2="1432.0" y2="236.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1440.0" cy="257.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1474" y="290" font-size="12" font-style="italic" fill="#555" text-anchor="middle">basis for</text>
+<polyline points="700,860 700,576" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="707.0" y1="852.0" x2="693.0" y2="852.0" stroke="#222" stroke-width="1.6"/>
+<line x1="707.0" y1="846.0" x2="693.0" y2="846.0" stroke="#222" stroke-width="1.6"/>
+<line x1="700.0" y1="590.0" x2="708.0" y2="576.0" stroke="#222" stroke-width="1.6"/>
+<line x1="700.0" y1="590.0" x2="700.0" y2="576.0" stroke="#222" stroke-width="1.6"/>
+<line x1="700.0" y1="590.0" x2="692.0" y2="576.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="700.0" cy="597.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="722" y="790" font-size="12" font-style="italic" fill="#555" text-anchor="middle">files</text>
+<polyline points="860,576 860,608 1330,608 1330,516" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="853.0" y1="584.0" x2="867.0" y2="584.0" stroke="#222" stroke-width="1.6"/>
+<line x1="853.0" y1="590.0" x2="867.0" y2="590.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="530.0" x2="1338.0" y2="516.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="530.0" x2="1330.0" y2="516.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1330.0" y1="530.0" x2="1322.0" y2="516.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1330.0" cy="537.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1130" y="602" font-size="12" font-style="italic" fill="#555" text-anchor="middle">reviewed in</text>
+<polyline points="815,576 815,636 1400,636 1400,690" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="808.0" y1="584.0" x2="822.0" y2="584.0" stroke="#222" stroke-width="1.6"/>
+<line x1="808.0" y1="590.0" x2="822.0" y2="590.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="676.0" x2="1392.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="676.0" x2="1400.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="676.0" x2="1408.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1400.0" cy="669.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1130" y="630" font-size="12" font-style="italic" fill="#555" text-anchor="middle">disputes</text>
+<polyline points="770,576 770,664 1075.0,664 1075.0,690" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="763.0" y1="584.0" x2="777.0" y2="584.0" stroke="#222" stroke-width="1.6"/>
+<line x1="763.0" y1="590.0" x2="777.0" y2="590.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="676.0" x2="1067.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="676.0" x2="1075.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="676.0" x2="1083.0" y2="690.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1075.0" cy="669.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="920" y="658" font-size="12" font-style="italic" fill="#555" text-anchor="middle">concerns</text>
+<polyline points="1075.0,766 1075.0,860" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="780.0" x2="1083.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="780.0" x2="1075.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1075.0" y1="780.0" x2="1067.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1075.0" cy="787.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<line x1="1082.0" y1="852.0" x2="1068.0" y2="852.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1082.0" y1="846.0" x2="1068.0" y2="846.0" stroke="#222" stroke-width="1.6"/>
+<polyline points="1400,766 1400,860" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="780.0" x2="1408.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="780.0" x2="1400.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1400.0" y1="780.0" x2="1392.0" y2="766.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1400.0" cy="787.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<line x1="1407.0" y1="852.0" x2="1393.0" y2="852.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1407.0" y1="846.0" x2="1393.0" y2="846.0" stroke="#222" stroke-width="1.6"/>
+<polyline points="650,920 570,920" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="642.0" y1="913.0" x2="642.0" y2="927.0" stroke="#222" stroke-width="1.6"/>
+<line x1="636.0" y1="913.0" x2="636.0" y2="927.0" stroke="#222" stroke-width="1.6"/>
+<line x1="584.0" y1="920.0" x2="570.0" y2="912.0" stroke="#222" stroke-width="1.6"/>
+<line x1="584.0" y1="920.0" x2="570.0" y2="920.0" stroke="#222" stroke-width="1.6"/>
+<line x1="584.0" y1="920.0" x2="570.0" y2="928.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="591.0" cy="920.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="610" y="912" font-size="12" font-style="italic" fill="#555" text-anchor="middle">opens</text>
+<polyline points="880,920 960,920" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="888.0" y1="927.0" x2="888.0" y2="913.0" stroke="#222" stroke-width="1.6"/>
+<line x1="894.0" y1="927.0" x2="894.0" y2="913.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="920.0" x2="960.0" y2="928.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="920.0" x2="960.0" y2="920.0" stroke="#222" stroke-width="1.6"/>
+<line x1="946.0" y1="920.0" x2="960.0" y2="912.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="939.0" cy="920.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="920" y="912" font-size="12" font-style="italic" fill="#555" text-anchor="middle">owns</text>
+<polyline points="1190,920 1270,920" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="1198.0" y1="927.0" x2="1198.0" y2="913.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1204.0" y1="927.0" x2="1204.0" y2="913.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="920.0" x2="1270.0" y2="928.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="920.0" x2="1270.0" y2="920.0" stroke="#222" stroke-width="1.6"/>
+<line x1="1256.0" y1="920.0" x2="1270.0" y2="912.0" stroke="#222" stroke-width="1.6"/>
+<circle cx="1249.0" cy="920.0" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="1230" y="912" font-size="12" font-style="italic" fill="#555" text-anchor="middle">has</text>
+<polyline points="145.0,216 145.0,340" fill="none" stroke="#222" stroke-width="1.6"/>
+<line x1="138.0" y1="224.0" x2="152.0" y2="224.0" stroke="#222" stroke-width="1.6"/>
+<line x1="138.0" y1="230.0" x2="152.0" y2="230.0" stroke="#222" stroke-width="1.6"/>
+<line x1="145.0" y1="326.0" x2="137.0" y2="340.0" stroke="#222" stroke-width="1.6"/>
+<line x1="145.0" y1="326.0" x2="145.0" y2="340.0" stroke="#222" stroke-width="1.6"/>
+<line x1="145.0" y1="326.0" x2="153.0" y2="340.0" stroke="#222" stroke-width="1.6"/>
+<line x1="152.0" y1="321.0" x2="138.0" y2="321.0" stroke="#222" stroke-width="1.6"/>
+<text x="187.0" y="280" font-size="12" font-style="italic" fill="#555" text-anchor="middle">split into</text>
+<rect x="30" y="80" width="230" height="136" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="30" y="80" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="145.0" y="99" font-size="13" font-weight="bold" text-anchor="middle">POLICY_DOCUMENT</text>
+<text x="40" y="126" font-size="11" fill="#666">PK</text>
+<text x="88" y="126" font-size="13" font-weight="bold" text-decoration="underline">doc_id</text>
+<text x="40" y="146" font-size="11" fill="#666"></text>
+<text x="88" y="146" font-size="13">title</text>
+<text x="40" y="166" font-size="11" fill="#666"></text>
+<text x="88" y="166" font-size="13">version</text>
+<text x="40" y="186" font-size="11" fill="#666"></text>
+<text x="88" y="186" font-size="13">effective_date</text>
+<text x="40" y="206" font-size="11" fill="#666"></text>
+<text x="88" y="206" font-size="13">access_label</text>
+<line x1="80" y1="108" x2="80" y2="216" stroke="#bbb" stroke-width="1"/>
+<rect x="30" y="340" width="230" height="116" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="30" y="340" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="145.0" y="359" font-size="13" font-weight="bold" text-anchor="middle">POLICY_CHUNK</text>
+<text x="40" y="386" font-size="11" fill="#666">PK</text>
+<text x="88" y="386" font-size="13" font-weight="bold" text-decoration="underline">chunk_id</text>
+<text x="40" y="406" font-size="11" fill="#666">FK</text>
+<text x="88" y="406" font-size="13">doc_id</text>
+<text x="40" y="426" font-size="11" fill="#666"></text>
+<text x="88" y="426" font-size="13">section</text>
+<text x="40" y="446" font-size="11" fill="#666"></text>
+<text x="88" y="446" font-size="13">text</text>
+<line x1="80" y1="368" x2="80" y2="456" stroke="#bbb" stroke-width="1"/>
+<rect x="340" y="80" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="340" y="80" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="455.0" y="99" font-size="13" font-weight="bold" text-anchor="middle">AUDIT_EVENT</text>
+<text x="350" y="126" font-size="11" fill="#666">PK</text>
+<text x="398" y="126" font-size="13" font-weight="bold" text-decoration="underline">event_id</text>
+<text x="350" y="146" font-size="11" fill="#666">FK</text>
+<text x="398" y="146" font-size="13">complaint_id</text>
+<text x="350" y="166" font-size="11" fill="#666"></text>
+<text x="398" y="166" font-size="13">actor</text>
+<text x="350" y="186" font-size="11" fill="#666"></text>
+<text x="398" y="186" font-size="13">action</text>
+<text x="350" y="206" font-size="11" fill="#666"></text>
+<text x="398" y="206" font-size="13">outcome</text>
+<text x="350" y="226" font-size="11" fill="#666"></text>
+<text x="398" y="226" font-size="13">occurred_at</text>
+<line x1="390" y1="108" x2="390" y2="236" stroke="#bbb" stroke-width="1"/>
+<rect x="650" y="80" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="650" y="80" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="765.0" y="99" font-size="13" font-weight="bold" text-anchor="middle">COMPLAINT_STATUS_HISTORY</text>
+<text x="660" y="126" font-size="11" fill="#666">PK</text>
+<text x="708" y="126" font-size="13" font-weight="bold" text-decoration="underline">id</text>
+<text x="660" y="146" font-size="11" fill="#666">FK</text>
+<text x="708" y="146" font-size="13">complaint_id</text>
+<text x="660" y="166" font-size="11" fill="#666"></text>
+<text x="708" y="166" font-size="13">from_status</text>
+<text x="660" y="186" font-size="11" fill="#666"></text>
+<text x="708" y="186" font-size="13">to_status</text>
+<text x="660" y="206" font-size="11" fill="#666"></text>
+<text x="708" y="206" font-size="13">changed_by</text>
+<text x="660" y="226" font-size="11" fill="#666"></text>
+<text x="708" y="226" font-size="13">changed_at</text>
+<line x1="700" y1="108" x2="700" y2="236" stroke="#bbb" stroke-width="1"/>
+<rect x="960" y="80" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="960" y="80" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1075.0" y="99" font-size="13" font-weight="bold" text-anchor="middle">INTAKE_EXTRACTION</text>
+<text x="970" y="126" font-size="11" fill="#666">PK</text>
+<text x="1018" y="126" font-size="13" font-weight="bold" text-decoration="underline">id</text>
+<text x="970" y="146" font-size="11" fill="#666">FK</text>
+<text x="1018" y="146" font-size="13">complaint_id</text>
+<text x="970" y="166" font-size="11" fill="#666"></text>
+<text x="1018" y="166" font-size="13">run_id</text>
+<text x="970" y="186" font-size="11" fill="#666"></text>
+<text x="1018" y="186" font-size="13">field</text>
+<text x="970" y="206" font-size="11" fill="#666"></text>
+<text x="1018" y="206" font-size="13">value</text>
+<text x="970" y="226" font-size="11" fill="#666"></text>
+<text x="1018" y="226" font-size="13">status</text>
+<line x1="1010" y1="108" x2="1010" y2="236" stroke="#bbb" stroke-width="1"/>
+<rect x="1270" y="80" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1270" y="80" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1385.0" y="99" font-size="13" font-weight="bold" text-anchor="middle">RESPONSE_DRAFT</text>
+<text x="1280" y="126" font-size="11" fill="#666">PK</text>
+<text x="1328" y="126" font-size="13" font-weight="bold" text-decoration="underline">draft_id</text>
+<text x="1280" y="146" font-size="11" fill="#666">FK</text>
+<text x="1328" y="146" font-size="13">complaint_id</text>
+<text x="1280" y="166" font-size="11" fill="#666">FK</text>
+<text x="1328" y="166" font-size="13">based_on_review_id</text>
+<text x="1280" y="186" font-size="11" fill="#666"></text>
+<text x="1328" y="186" font-size="13">kind</text>
+<text x="1280" y="206" font-size="11" fill="#666"></text>
+<text x="1328" y="206" font-size="13">body</text>
+<text x="1280" y="226" font-size="11" fill="#666"></text>
+<text x="1328" y="226" font-size="13">created_at</text>
+<line x1="1320" y1="108" x2="1320" y2="236" stroke="#bbb" stroke-width="1"/>
+<rect x="340" y="340" width="230" height="116" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="340" y="340" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="455.0" y="359" font-size="13" font-weight="bold" text-anchor="middle">APP_USER</text>
+<text x="350" y="386" font-size="11" fill="#666">PK</text>
+<text x="398" y="386" font-size="13" font-weight="bold" text-decoration="underline">user_id</text>
+<text x="350" y="406" font-size="11" fill="#666"></text>
+<text x="398" y="406" font-size="13">display_name</text>
+<text x="350" y="426" font-size="11" fill="#666"></text>
+<text x="398" y="426" font-size="13">role</text>
+<text x="350" y="446" font-size="11" fill="#666"></text>
+<text x="398" y="446" font-size="13">allowed_access_labels</text>
+<line x1="390" y1="368" x2="390" y2="456" stroke="#bbb" stroke-width="1"/>
+<rect x="650" y="340" width="230" height="236" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="650" y="340" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="765.0" y="359" font-size="13" font-weight="bold" text-anchor="middle">COMPLAINT</text>
+<text x="660" y="386" font-size="11" fill="#666">PK</text>
+<text x="708" y="386" font-size="13" font-weight="bold" text-decoration="underline">complaint_id</text>
+<text x="660" y="406" font-size="11" fill="#666">FK</text>
+<text x="708" y="406" font-size="13">customer_id</text>
+<text x="660" y="426" font-size="11" fill="#666">FK</text>
+<text x="708" y="426" font-size="13">assigned_analyst_id</text>
+<text x="660" y="446" font-size="11" fill="#666"></text>
+<text x="708" y="446" font-size="13">channel</text>
+<text x="660" y="466" font-size="11" fill="#666"></text>
+<text x="708" y="466" font-size="13">received_at</text>
+<text x="660" y="486" font-size="11" fill="#666"></text>
+<text x="708" y="486" font-size="13">narrative</text>
+<text x="660" y="506" font-size="11" fill="#666"></text>
+<text x="708" y="506" font-size="13">kind</text>
+<text x="660" y="526" font-size="11" fill="#666"></text>
+<text x="708" y="526" font-size="13">category</text>
+<text x="660" y="546" font-size="11" fill="#666"></text>
+<text x="708" y="546" font-size="13">urgency</text>
+<text x="660" y="566" font-size="11" fill="#666"></text>
+<text x="708" y="566" font-size="13">status</text>
+<line x1="700" y1="368" x2="700" y2="576" stroke="#bbb" stroke-width="1"/>
+<rect x="960" y="340" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="960" y="340" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1075.0" y="359" font-size="13" font-weight="bold" text-anchor="middle">RECOMMENDATION</text>
+<text x="970" y="386" font-size="11" fill="#666">PK</text>
+<text x="1018" y="386" font-size="13" font-weight="bold" text-decoration="underline">recommendation_id</text>
+<text x="970" y="406" font-size="11" fill="#666">FK</text>
+<text x="1018" y="406" font-size="13">complaint_id</text>
+<text x="970" y="426" font-size="11" fill="#666"></text>
+<text x="1018" y="426" font-size="13">version</text>
+<text x="970" y="446" font-size="11" fill="#666"></text>
+<text x="1018" y="446" font-size="13">proposed_action</text>
+<text x="970" y="466" font-size="11" fill="#666"></text>
+<text x="1018" y="466" font-size="13">confidence_statement</text>
+<text x="970" y="486" font-size="11" fill="#666"></text>
+<text x="1018" y="486" font-size="13">created_at</text>
+<line x1="1010" y1="368" x2="1010" y2="496" stroke="#bbb" stroke-width="1"/>
+<rect x="1270" y="340" width="230" height="176" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1270" y="340" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1385.0" y="359" font-size="13" font-weight="bold" text-anchor="middle">REVIEW_REQUEST</text>
+<text x="1280" y="386" font-size="11" fill="#666">PK</text>
+<text x="1328" y="386" font-size="13" font-weight="bold" text-decoration="underline">review_id</text>
+<text x="1280" y="406" font-size="11" fill="#666">FK</text>
+<text x="1328" y="406" font-size="13">complaint_id</text>
+<text x="1280" y="426" font-size="11" fill="#666">FK</text>
+<text x="1328" y="426" font-size="13">recommendation_id</text>
+<text x="1280" y="446" font-size="11" fill="#666"></text>
+<text x="1328" y="446" font-size="13">requested_by</text>
+<text x="1280" y="466" font-size="11" fill="#666"></text>
+<text x="1328" y="466" font-size="13">decided_by</text>
+<text x="1280" y="486" font-size="11" fill="#666"></text>
+<text x="1328" y="486" font-size="13">decision</text>
+<text x="1280" y="506" font-size="11" fill="#666"></text>
+<text x="1328" y="506" font-size="13">due_at</text>
+<line x1="1320" y1="368" x2="1320" y2="516" stroke="#bbb" stroke-width="1"/>
+<rect x="960" y="690" width="230" height="76" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="960" y="690" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1075.0" y="709" font-size="13" font-weight="bold" text-anchor="middle">COMPLAINT_ACCOUNT</text>
+<text x="970" y="736" font-size="11" fill="#666">PK,FK</text>
+<text x="1018" y="736" font-size="13" font-weight="bold" text-decoration="underline">complaint_id</text>
+<text x="970" y="756" font-size="11" fill="#666">PK,FK</text>
+<text x="1018" y="756" font-size="13" font-weight="bold" text-decoration="underline">account_id</text>
+<line x1="1010" y1="718" x2="1010" y2="766" stroke="#bbb" stroke-width="1"/>
+<rect x="1270" y="690" width="230" height="76" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1270" y="690" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1385.0" y="709" font-size="13" font-weight="bold" text-anchor="middle">COMPLAINT_TRANSACTION</text>
+<text x="1280" y="736" font-size="11" fill="#666">PK,FK</text>
+<text x="1328" y="736" font-size="13" font-weight="bold" text-decoration="underline">complaint_id</text>
+<text x="1280" y="756" font-size="11" fill="#666">PK,FK</text>
+<text x="1328" y="756" font-size="13" font-weight="bold" text-decoration="underline">transaction_id</text>
+<line x1="1320" y1="718" x2="1320" y2="766" stroke="#bbb" stroke-width="1"/>
+<rect x="340" y="860" width="230" height="136" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="340" y="860" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="455.0" y="879" font-size="13" font-weight="bold" text-anchor="middle">SERVICE_REQUEST</text>
+<text x="350" y="906" font-size="11" fill="#666">PK</text>
+<text x="398" y="906" font-size="13" font-weight="bold" text-decoration="underline">service_request_id</text>
+<text x="350" y="926" font-size="11" fill="#666">FK</text>
+<text x="398" y="926" font-size="13">customer_id</text>
+<text x="350" y="946" font-size="11" fill="#666"></text>
+<text x="398" y="946" font-size="13">type</text>
+<text x="350" y="966" font-size="11" fill="#666"></text>
+<text x="398" y="966" font-size="13">status</text>
+<text x="350" y="986" font-size="11" fill="#666"></text>
+<text x="398" y="986" font-size="13">opened_at</text>
+<line x1="390" y1="888" x2="390" y2="996" stroke="#bbb" stroke-width="1"/>
+<rect x="650" y="860" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="650" y="860" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="765.0" y="879" font-size="13" font-weight="bold" text-anchor="middle">CUSTOMER</text>
+<text x="660" y="906" font-size="11" fill="#666">PK</text>
+<text x="708" y="906" font-size="13" font-weight="bold" text-decoration="underline">customer_id</text>
+<text x="660" y="926" font-size="11" fill="#666"></text>
+<text x="708" y="926" font-size="13">full_name</text>
+<text x="660" y="946" font-size="11" fill="#666"></text>
+<text x="708" y="946" font-size="13">segment</text>
+<text x="660" y="966" font-size="11" fill="#666"></text>
+<text x="708" y="966" font-size="13">email</text>
+<text x="660" y="986" font-size="11" fill="#666"></text>
+<text x="708" y="986" font-size="13">phone</text>
+<text x="660" y="1006" font-size="11" fill="#666"></text>
+<text x="708" y="1006" font-size="13">birth_year</text>
+<line x1="700" y1="888" x2="700" y2="1016" stroke="#bbb" stroke-width="1"/>
+<rect x="960" y="860" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="960" y="860" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1075.0" y="879" font-size="13" font-weight="bold" text-anchor="middle">ACCOUNT</text>
+<text x="970" y="906" font-size="11" fill="#666">PK</text>
+<text x="1018" y="906" font-size="13" font-weight="bold" text-decoration="underline">account_id</text>
+<text x="970" y="926" font-size="11" fill="#666">FK</text>
+<text x="1018" y="926" font-size="13">customer_id</text>
+<text x="970" y="946" font-size="11" fill="#666"></text>
+<text x="1018" y="946" font-size="13">product_type</text>
+<text x="970" y="966" font-size="11" fill="#666"></text>
+<text x="1018" y="966" font-size="13">account_number</text>
+<text x="970" y="986" font-size="11" fill="#666"></text>
+<text x="1018" y="986" font-size="13">status</text>
+<text x="970" y="1006" font-size="11" fill="#666"></text>
+<text x="1018" y="1006" font-size="13">opened_on</text>
+<line x1="1010" y1="888" x2="1010" y2="1016" stroke="#bbb" stroke-width="1"/>
+<rect x="1270" y="860" width="230" height="156" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1270" y="860" width="230" height="28" fill="#cfe2f3" stroke="#222" stroke-width="1.6"/>
+<text x="1385.0" y="879" font-size="13" font-weight="bold" text-anchor="middle">TRANSACTION</text>
+<text x="1280" y="906" font-size="11" fill="#666">PK</text>
+<text x="1328" y="906" font-size="13" font-weight="bold" text-decoration="underline">transaction_id</text>
+<text x="1280" y="926" font-size="11" fill="#666">FK</text>
+<text x="1328" y="926" font-size="13">account_id</text>
+<text x="1280" y="946" font-size="11" fill="#666"></text>
+<text x="1328" y="946" font-size="13">posted_at</text>
+<text x="1280" y="966" font-size="11" fill="#666"></text>
+<text x="1328" y="966" font-size="13">amount</text>
+<text x="1280" y="986" font-size="11" fill="#666"></text>
+<text x="1328" y="986" font-size="13">type</text>
+<text x="1280" y="1006" font-size="11" fill="#666"></text>
+<text x="1328" y="1006" font-size="13">status</text>
+<line x1="1320" y1="888" x2="1320" y2="1016" stroke="#bbb" stroke-width="1"/>
+<rect x="30" y="690" width="260" height="270" fill="#fafafa" stroke="#999" stroke-dasharray="5,4"/>
+<text x="42" y="714" font-size="14" font-weight="bold">Legend</text>
+<text x="42" y="738" font-size="12"><tspan font-weight="bold">PK</tspan> = primary key</text>
+<text x="42" y="756" font-size="12"><tspan font-weight="bold">FK</tspan> = foreign key</text>
+<line x1="44" y1="786" x2="114" y2="786" stroke="#222" stroke-width="1.6"/>
+<line x1="106" y1="779" x2="106" y2="793" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="779" x2="100" y2="793" stroke="#222" stroke-width="1.6"/>
+<text x="130" y="790" font-size="12">exactly one</text>
+<line x1="44" y1="816" x2="114" y2="816" stroke="#222" stroke-width="1.6"/>
+<line x1="106" y1="809" x2="106" y2="823" stroke="#222" stroke-width="1.6"/>
+<circle cx="95" cy="816" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="130" y="820" font-size="12">zero or one</text>
+<line x1="44" y1="846" x2="114" y2="846" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="846" x2="114" y2="854" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="846" x2="114" y2="846" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="846" x2="114" y2="838" stroke="#222" stroke-width="1.6"/>
+<line x1="95" y1="839" x2="95" y2="853" stroke="#222" stroke-width="1.6"/>
+<text x="130" y="850" font-size="12">one or many</text>
+<line x1="44" y1="876" x2="114" y2="876" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="876" x2="114" y2="884" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="876" x2="114" y2="876" stroke="#222" stroke-width="1.6"/>
+<line x1="100" y1="876" x2="114" y2="868" stroke="#222" stroke-width="1.6"/>
+<circle cx="93" cy="876" r="5" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<text x="130" y="880" font-size="12">zero or many</text>
+<text x="42" y="920" font-size="11" fill="#555">Policy tables stand alone: they are</text>
+<text x="42" y="936" font-size="11" fill="#555">searched, not linked to complaints.</text>
+</svg>

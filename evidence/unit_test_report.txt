@@ -1,0 +1,114 @@
+Unit test report - Exercise 3.4.1
+Date: 2026-11-02   Branch: sprint-2   pytest 9.2.0
+Command (from app/): ../.venv/bin/python -m pytest tests/unit -v
+Repositories: all faked (tests/unit/conftest.py), no database, no network, no clock or random values
+
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- /Users/kanekisidibe/Desktop/Career/FDM/Sprints/Sprint 1/exercise_1_3_1_and_2/.venv/bin/python
+rootdir: /Users/kanekisidibe/Desktop/Career/FDM/Sprints/Sprint 1/exercise_1_3_1_and_2/app
+configfile: pytest.ini
+plugins: anyio-4.15.1
+collecting ... collected 77 items
+
+tests/unit/testComplaintCreation.py::testNewComplaintStartsOpenAndIsSaved PASSED [  1%]
+tests/unit/testComplaintCreation.py::testNewComplaintGetsAnOpenHistoryRow PASSED [  2%]
+tests/unit/testComplaintCreation.py::testPriorityIsOptional PASSED       [  3%]
+tests/unit/testComplaintCreation.py::testGetComplaintsReturnsEveryComplaint PASSED [  5%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[None-CMP001] PASSED [  6%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[CMP004-CMP005] PASSED [  7%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[CMP009-CMP010] PASSED [  9%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[CMP099-CMP100] PASSED [ 10%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[CMP998-CMP999] PASSED [ 11%]
+tests/unit/testComplaintCreation.py::testNextComplaintIdFollowsTheLastOne[CMP999-CMP1000] PASSED [ 12%]
+tests/unit/testComplaintCreation.py::testFirstComplaintInAnEmptyTableIsCmp001 PASSED [ 14%]
+tests/unit/testComplaintCreation.py::testNoComplaintsGivesAnEmptyList PASSED [ 15%]
+tests/unit/testComplaintCreation.py::testEmptyComplaintTextIsRejectedAndNothingIsSaved[] PASSED [ 16%]
+tests/unit/testComplaintCreation.py::testEmptyComplaintTextIsRejectedAndNothingIsSaved[ ] PASSED [ 18%]
+tests/unit/testComplaintCreation.py::testEmptyComplaintTextIsRejectedAndNothingIsSaved[\n\t ] PASSED [ 19%]
+tests/unit/testComplaintCreation.py::testComplaintForMissingCustomerIsRejectedAndNothingIsSaved PASSED [ 20%]
+tests/unit/testComplaintCreation.py::testComplaintWithoutAnalystIsNotCommitted PASSED [ 22%]
+tests/unit/testComplaintCreation.py::testMissingComplaintIsReported PASSED [ 23%]
+tests/unit/testComplaintStatusRules.py::testAllowedMoveChangesStatusAndWritesOneHistoryRow[OPEN->IN_PROGRESS] PASSED [ 24%]
+tests/unit/testComplaintStatusRules.py::testAllowedMoveChangesStatusAndWritesOneHistoryRow[IN_PROGRESS->UNDER_REVIEW] PASSED [ 25%]
+tests/unit/testComplaintStatusRules.py::testAllowedMoveChangesStatusAndWritesOneHistoryRow[UNDER_REVIEW->CLOSED] PASSED [ 27%]
+tests/unit/testComplaintStatusRules.py::testStatusChangeKeepsWhoChangedItAndTheComment PASSED [ 28%]
+tests/unit/testComplaintStatusRules.py::testStatusGivenAsTextIsAccepted PASSED [ 29%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[OPEN->OPEN] PASSED [ 31%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[OPEN->UNDER_REVIEW] PASSED [ 32%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[OPEN->CLOSED] PASSED [ 33%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[IN_PROGRESS->OPEN] PASSED [ 35%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[IN_PROGRESS->IN_PROGRESS] PASSED [ 36%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[IN_PROGRESS->CLOSED] PASSED [ 37%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[UNDER_REVIEW->OPEN] PASSED [ 38%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[UNDER_REVIEW->IN_PROGRESS] PASSED [ 40%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[UNDER_REVIEW->UNDER_REVIEW] PASSED [ 41%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[CLOSED->OPEN] PASSED [ 42%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[CLOSED->IN_PROGRESS] PASSED [ 44%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[CLOSED->UNDER_REVIEW] PASSED [ 45%]
+tests/unit/testComplaintStatusRules.py::testRejectedMoveKeepsStatusAndWritesNoHistory[CLOSED->CLOSED] PASSED [ 46%]
+tests/unit/testComplaintStatusRules.py::testUnknownStatusValueIsRejected[DELETED] PASSED [ 48%]
+tests/unit/testComplaintStatusRules.py::testUnknownStatusValueIsRejected[open] PASSED [ 49%]
+tests/unit/testComplaintStatusRules.py::testUnknownStatusValueIsRejected[] PASSED [ 50%]
+tests/unit/testComplaintStatusRules.py::testStatusChangeOnMissingComplaintIsRejected PASSED [ 51%]
+tests/unit/testComplaintStatusRules.py::testStatusChangeWithoutEmployeeIsNotSaved[] PASSED [ 53%]
+tests/unit/testComplaintStatusRules.py::testStatusChangeWithoutEmployeeIsNotSaved[None] PASSED [ 54%]
+tests/unit/testComplaintStatusRules.py::testFirstHistoryRowMustBeOpen[IN_PROGRESS] PASSED [ 55%]
+tests/unit/testComplaintStatusRules.py::testFirstHistoryRowMustBeOpen[UNDER_REVIEW] PASSED [ 57%]
+tests/unit/testComplaintStatusRules.py::testFirstHistoryRowMustBeOpen[CLOSED] PASSED [ 58%]
+tests/unit/testComplaintStatusRules.py::testFirstHistoryRowOpenIsAccepted PASSED [ 59%]
+tests/unit/testCustomerRules.py::testExistingCustomerIsFound PASSED      [ 61%]
+tests/unit/testCustomerRules.py::testNewCustomerIsSavedWithTheNextId PASSED [ 62%]
+tests/unit/testCustomerRules.py::testEmailChangeIsSaved PASSED           [ 63%]
+tests/unit/testCustomerRules.py::testNextCustomerIdFollowsTheLastOne[None-CUS001] PASSED [ 64%]
+tests/unit/testCustomerRules.py::testNextCustomerIdFollowsTheLastOne[CUS001-CUS002] PASSED [ 66%]
+tests/unit/testCustomerRules.py::testNextCustomerIdFollowsTheLastOne[CUS009-CUS010] PASSED [ 67%]
+tests/unit/testCustomerRules.py::testNextCustomerIdFollowsTheLastOne[CUS099-CUS100] PASSED [ 68%]
+tests/unit/testCustomerRules.py::testMissingCustomerIsReported[NOPE] PASSED [ 70%]
+tests/unit/testCustomerRules.py::testMissingCustomerIsReported[] PASSED  [ 71%]
+tests/unit/testCustomerRules.py::testEmailChangeForMissingCustomerIsNotSaved PASSED [ 72%]
+tests/unit/testCustomerRules.py::testEmailChangeThatUpdatesNoRowIsNotSaved PASSED [ 74%]
+tests/unit/testEmployeeRules.py::testExistingEmployeeIsFound PASSED      [ 75%]
+tests/unit/testEmployeeRules.py::testNewEmployeeIsSavedWithTheNextId PASSED [ 76%]
+tests/unit/testEmployeeRules.py::testEmailChangeIsSaved PASSED           [ 77%]
+tests/unit/testEmployeeRules.py::testEmployeesAreFilteredByRole PASSED   [ 79%]
+tests/unit/testEmployeeRules.py::testNoEmployeesGivesAnEmptyList PASSED  [ 80%]
+tests/unit/testEmployeeRules.py::testOnlyAnalystRoleIsAnAnalyst[Analyst-True] PASSED [ 81%]
+tests/unit/testEmployeeRules.py::testOnlyAnalystRoleIsAnAnalyst[Reviewer-False] PASSED [ 83%]
+tests/unit/testEmployeeRules.py::testOnlyAnalystRoleIsAnAnalyst[Manager-False] PASSED [ 84%]
+tests/unit/testEmployeeRules.py::testOnlyAnalystRoleIsAnAnalyst[Supervisor-False] PASSED [ 85%]
+tests/unit/testEmployeeRules.py::testMissingEmployeeIsReported PASSED    [ 87%]
+tests/unit/testEmployeeRules.py::testEmailChangeForMissingEmployeeIsNotSaved PASSED [ 88%]
+tests/unit/testEmployeeRules.py::testUnknownRoleIsRejected[Boss] PASSED  [ 89%]
+tests/unit/testEmployeeRules.py::testUnknownRoleIsRejected[analyst] PASSED [ 90%]
+tests/unit/testEmployeeRules.py::testUnknownRoleIsRejected[] PASSED      [ 92%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[CustomerNotFoundError-CUSTOMER_NOT_FOUND-404] PASSED [ 93%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[ComplaintNotFoundError-COMPLAINT_NOT_FOUND-404] PASSED [ 94%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[InvalidStatusTransitionError-INVALID_STATUS_TRANSITION-409] PASSED [ 96%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[InvalidInputError-VALIDATION_ERROR-422] PASSED [ 97%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[EmployeeNotFoundError-EMPLOYEE_NOT_FOUND-404] PASSED [ 98%]
+tests/unit/testErrorCatalog.py::testErrorKeepsItsCatalogCode[StatusHistoryNotFoundError-STATUS_HISTORY_NOT_FOUND-404] PASSED [100%]
+
+============================== 77 passed in 0.08s ==============================
+
+Run 2 (determinism check):
+77 passed in 0.04s
+Reversed order (REVERSE_ORDER=1):
+77 passed in 0.04s
+
+== Step 4 review: brittle assertions removed ==
+Rule used: a test should fail when behaviour breaks, not when the code is reorganised.
+1. tests/unit/testComplaintCreation.py   `getComplaint(id) is complaint`  -> compares complaintText instead.
+2. tests/unit/testCustomerRules.py       `getCustomer(id) is customer`    -> compares email instead.
+3. tests/unit/testEmployeeRules.py       `getEmployee(id) is employee`    -> compares role instead.
+   (`is` only passed because the fake returns the very same Python object; a repository that
+    re-reads the row would break the test with no bug in the service.)
+4. tests/testErrors.py                   assertIn("body.firstName", message) removed.
+   (messages may be reworded at any time; the stable contract is `code`, which is still asserted.)
+Kept on purpose: `repository.committed` checks. "Was the work saved?" is the behaviour of a create/update.
+Not changed: the older unittest files (tests/testComplaintService.py, tests/testCustomerService.py) from 3.1.2;
+they still run under pytest and pass. Most of their cases are now covered again in tests/unit.
+
+== Sanity check that the suite can fail ==
+Two rules were broken on purpose, one at a time, then restored:
+- createComplaint without the customer check   -> 1 failed (testComplaintForMissingCustomerIsRejectedAndNothingIsSaved)
+- CLOSED -> OPEN added to allowedStatusTransition -> 1 failed (testRejectedMoveKeepsStatusAndWritesNoHistory[CLOSED->OPEN])

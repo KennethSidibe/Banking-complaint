@@ -1,0 +1,74 @@
+Integration test report - Exercise 3.4.2
+Date: 2026-11-02   Branch: sprint-2   Database: course MySQL (one rolled-back transaction per test)
+Command (from app/): ../.venv/bin/python -m pytest tests/integration -v
+
+Before:
+db rows: {'customer': 11, 'employee': 10, 'complaint': 30, 'complaint_status_history': 30}
+
+== Run 1 (normal order) ==
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- /Users/kanekisidibe/Desktop/Career/FDM/Sprints/Sprint 1/exercise_1_3_1_and_2/.venv/bin/python
+rootdir: /Users/kanekisidibe/Desktop/Career/FDM/Sprints/Sprint 1/exercise_1_3_1_and_2/app
+configfile: pytest.ini
+plugins: anyio-4.15.1
+collecting ... collected 36 items
+
+tests/integration/testComplaintApi.py::testCreateSavesTheComplaintAndItsOpenHistoryRow PASSED [  2%]
+tests/integration/testComplaintApi.py::testListIncludesTheSeededComplaints PASSED [  5%]
+tests/integration/testComplaintApi.py::testCreateForMissingCustomerIs404AndSavesNothing PASSED [  8%]
+tests/integration/testComplaintApi.py::testCreateWithMissingFieldsIs422 PASSED [ 11%]
+tests/integration/testComplaintApi.py::testCreateWithUnknownChannelIs422 PASSED [ 13%]
+tests/integration/testComplaintApi.py::testCreateWithEmptyTextIs422AndSavesNothing PASSED [ 16%]
+tests/integration/testComplaintApi.py::testCreateWithUnknownAnalystIs422AndSavesNothing PASSED [ 19%]
+tests/integration/testComplaintStatusApi.py::testValidStatusChangeIsSavedWithHistory PASSED [ 22%]
+tests/integration/testComplaintStatusApi.py::testComplaintCanGoAllTheWayToClosed PASSED [ 25%]
+tests/integration/testComplaintStatusApi.py::testInvalidTransitionIs409AndChangesNothing[CMP901-OPEN] PASSED [ 27%]
+tests/integration/testComplaintStatusApi.py::testInvalidTransitionIs409AndChangesNothing[CMP900-CLOSED] PASSED [ 30%]
+tests/integration/testComplaintStatusApi.py::testInvalidTransitionIs409AndChangesNothing[CMP900-OPEN] PASSED [ 33%]
+tests/integration/testComplaintStatusApi.py::testStatusChangeOfMissingComplaintIs404 PASSED [ 36%]
+tests/integration/testComplaintStatusApi.py::testUnknownStatusValueIs422 PASSED [ 38%]
+tests/integration/testComplaintStatusApi.py::testUnknownEmployeeIs422AndStatusIsNotChanged PASSED [ 41%]
+tests/integration/testCustomerApi.py::testLookupReturnsTheCustomer PASSED [ 44%]
+tests/integration/testCustomerApi.py::testCreateSavesTheCustomer PASSED  [ 47%]
+tests/integration/testCustomerApi.py::testEmailUpdateIsSaved PASSED      [ 50%]
+tests/integration/testCustomerApi.py::testLookupOfMissingCustomerIs404 PASSED [ 52%]
+tests/integration/testCustomerApi.py::testEmailUpdateOfMissingCustomerIs404 PASSED [ 55%]
+tests/integration/testCustomerApi.py::testCreateWithMissingFieldsIs422 PASSED [ 58%]
+tests/integration/testCustomerApi.py::testCreateWithUnknownSegmentIs422AndSavesNothing PASSED [ 61%]
+tests/integration/testEmployeeApi.py::testListIncludesTheSeededEmployee PASSED [ 63%]
+tests/integration/testEmployeeApi.py::testCreateSavesTheEmployee PASSED  [ 66%]
+tests/integration/testEmployeeApi.py::testEmailUpdateIsSaved PASSED      [ 69%]
+tests/integration/testEmployeeApi.py::testEmailUpdateOfMissingEmployeeIs404 PASSED [ 72%]
+tests/integration/testEmployeeApi.py::testCreateWithUnknownRoleIs422 PASSED [ 75%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[GET-/customers/NOPE-None-404-CUSTOMER_NOT_FOUND] PASSED [ 77%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[PATCH-/employees/NOPE/email-body1-404-EMPLOYEE_NOT_FOUND] PASSED [ 80%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[POST-/complaintStatusHistory/-body2-404-COMPLAINT_NOT_FOUND] PASSED [ 83%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[POST-/complaintStatusHistory/-body3-409-INVALID_STATUS_TRANSITION] PASSED [ 86%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[POST-/customers/-body4-422-VALIDATION_ERROR] PASSED [ 88%]
+tests/integration/testErrorContract.py::testEveryErrorHasTheSameShape[GET-/nothingHere-None-404-NOT_FOUND] PASSED [ 91%]
+tests/integration/testErrorContract.py::testCallerCorrelationIdIsSentBack PASSED [ 94%]
+tests/integration/testErrorContract.py::testDatabaseDownIs503 PASSED     [ 97%]
+tests/integration/testErrorContract.py::testDatabaseDownOnCreateIs503 PASSED [100%]
+
+============================== 36 passed in 0.41s ==============================
+
+== Run 2 (normal order) ==
+36 passed in 0.44s
+
+== Run 3 (reversed order, REVERSE_ORDER=1) ==
+36 passed in 0.48s
+
+== Each file on its own ==
+tests/integration/testComplaintApi.py: 7 passed in 0.10s
+tests/integration/testComplaintStatusApi.py: 8 passed in 0.13s
+tests/integration/testCustomerApi.py: 7 passed in 0.09s
+tests/integration/testEmployeeApi.py: 5 passed in 0.08s
+tests/integration/testErrorContract.py: 9 passed in 0.11s
+
+== Whole project suite (unit + integration + older unittest files), twice ==
+183 passed in 0.88s
+183 passed in 0.85s
+
+After:
+db rows: {'customer': 11, 'employee': 10, 'complaint': 30, 'complaint_status_history': 30}
+Same counts before and after: nothing the tests wrote was saved.
