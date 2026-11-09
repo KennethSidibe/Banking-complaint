@@ -1,17 +1,21 @@
 from repositories.complaintRepositories import ComplaintRepository
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
+from services.customerService import CustomerService
 from models.Enums import allowedStatusTransition, ComplaintStatus, ComplaintPriority, ComplaintCategory, ComplaintChannel
+from errors import ComplaintNotFoundError, InvalidStatusTransitionError, InvalidInputError
 class ComplaintService:
     complaintRepository:ComplaintRepository
     complaintStatusHistoryService:ComplaintStatusHistoryService
-    def __init__(self, complaintRepository:ComplaintRepository, complaintStatusHistoryService:ComplaintStatusHistoryService):
+    customerService:CustomerService
+    def __init__(self, complaintRepository:ComplaintRepository, complaintStatusHistoryService:ComplaintStatusHistoryService, customerService:CustomerService):
         self.complaintRepository = complaintRepository
         self.complaintStatusHistoryService = complaintStatusHistoryService
+        self.customerService = customerService
 
     def getComplaint(self, complaintId:str):
         complaint = self.complaintRepository.getComplaintById(complaintId)
         if complaint is None:
-            raise ValueError(f"Complaint Id not found {complaintId}")
+            raise ComplaintNotFoundError(f"Complaint Id not found {complaintId}")
         return complaint
         
 
@@ -21,7 +25,10 @@ class ComplaintService:
 
     def createComplaint(self, customerId:str, channel:ComplaintChannel, category:ComplaintCategory, complaintText:str, priority:ComplaintPriority | None, assignedAnalystId:str):
         if not complaintText.strip():
-            raise ValueError("Complaint text cannot be empty")
+            raise InvalidInputError("Complaint text cannot be empty")
+
+        # raises CustomerNotFoundError if the customer is not in the db
+        self.customerService.getCustomer(customerId)
 
         lastComplaintId = self.complaintRepository.getLastComplaintId()
         newComplaintId = self.generateNewComplaintId(lastComplaintId)
@@ -61,7 +68,7 @@ class ComplaintService:
         newStatusVar = ComplaintStatus(newStatus)
 
         if self.isStatusAllowed(complaint.status, newStatusVar) == False:
-            raise ValueError("Wrong status transition or invalid Status provided")
+            raise InvalidStatusTransitionError(f"Cannot move complaint from {complaint.status.value} to {newStatusVar.value}")
 
         # save it before the update, updateStatus also changes complaint.status
         oldStatus = complaint.status

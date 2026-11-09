@@ -24,5 +24,6 @@ def getComplaintStatusHistoryService(session: Session = Depends(getSession)):
     return ComplaintStatusHistoryService(ComplaintStatusHistoryRepository(session))
 
 def getComplaintService(session: Session = Depends(getSession),
-                        complaintStatusHistoryService: ComplaintStatusHistoryService = Depends(getComplaintStatusHistoryService)):
-    return ComplaintService(ComplaintRepository(session), complaintStatusHistoryService)
+                        complaintStatusHistoryService: ComplaintStatusHistoryService = Depends(getComplaintStatusHistoryService),
+                        customerService: CustomerService = Depends(getCustomerService)):
+    return ComplaintService(ComplaintRepository(session), complaintStatusHistoryService, customerService)
