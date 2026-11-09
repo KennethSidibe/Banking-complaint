@@ -2,7 +2,8 @@
 .DS_Store
 __pycache__/
 *.db
-secrets/
+**/secrets/*
+!**/secrets/.env.example
 .env.dev
 .env.prod
 layered-architecture-demo/
