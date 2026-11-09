@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-11-02_
+_Last updated: 2026-11-05_
 
 ## 1. What this project is
 
@@ -122,7 +122,7 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   `CustomerService.generateNewCustomerId` from `CustomerRepository.getLastCustomerId`, `PATCH
   /customers/{id}/email` 200/404/422). Verified with `TestClient` + `dependency_overrides[getSession]` on a
   rolled-back outer transaction: all 9 cases gave the expected codes, DB unchanged.
-  **POST routes written by Claude on request (2026-11-02, awaiting the user's review, not committed)**:
+  **POST routes written by Claude on request (2026-11-02, committed per file on `sprint-2`)**:
   `POST /employees/` (`EmployeeService.createEmployee`, id `EMP###`; `addEmployee` in the service was
   replaced by it), `POST /complaints/` (`ComplaintService.createComplaint`: id `CMP###`, status OPEN, writes
   the first history row `None → OPEN` with `changedBy = assignedAnalystId`, so `assignedAnalystId` is
@@ -139,6 +139,64 @@ never makes final high-risk decisions or contacts customers. All data is synthet
   return `[]` on an empty table (REST: 200 with `[]`, not 404); no route uses `getConnection` anymore. Not done: GET
   complaint, GET customer complaint history, PATCH status route (brief 3.2.2), "analyst must have the
   Analyst role" rule (`EmployeeService.isAnalyst` exists but isn't called), employee service tests.
+  (The 400s above were replaced by the error catalog codes in 3.3.2, see next bullet.)
+- **Exercise 3.3.1 transactions: NOT done.** `ComplaintStatusHistoryService.addComplaintStatusHistory` still
+  commits by itself and nothing calls `session.rollback()` explicitly (the Session closing at the end of the
+  request discards unsaved work). Brief: `exercices/Exercise_3_3_1_Transactions.pdf`; `transaction_scenarios.md`
+  is not in the repo.
+- **Exercise 3.3.2 errors + logging (2026-11-02, Claude on request, not committed)**: inputs
+  `specs/error_catalog.md`, `specs/logging_requirements.md`.
+  - `app/errors.py`: `AppError(ValueError)` with class attributes `code`/`statusCode`; subclasses
+    `CustomerNotFoundError` 404, `ComplaintNotFoundError` 404, `EmployeeNotFoundError` 404 and
+    `StatusHistoryNotFoundError` 404 (last two not in the catalog), `InvalidStatusTransitionError` 409,
+    `InvalidInputError` → `VALIDATION_ERROR` 422. Services raise these instead of `ValueError`.
+  - `app/schemas/errorSchemas.py`: `ErrorResponse(code, message, correlationId)`, serialized as
+    `correlation_id` (`serialization_alias`, needs `model_dump(by_alias=True)`).
+  - `app/errorHandlers.py`: `errorResponse()` + handlers for `AppError`, Starlette `HTTPException`
+    (404 `NOT_FOUND`, 405, 503 `DEPENDENCY_UNAVAILABLE`), `RequestValidationError` (422, lists field names only),
+    `IntegrityError` (422), `OperationalError` (503 `DEPENDENCY_UNAVAILABLE`). Registered in `app/app.py`.
+  - `app/correlationMiddleware.py`: reads `X-Correlation-ID` (new uuid4 if missing or > 64 chars), times the
+    request, catches anything unhandled → 500 `INTERNAL_ERROR`, writes one log line per request, sets the
+    response header. `app/loggingConfig.py`: `JsonFormatter` + `setupLogging()` (logger `complaintApi`).
+  - Routes lost their `try/except ValueError`; only the two `except IntegrityError` blocks stay (clearer message).
+  - `app/tests/testErrors.py`: 15 TestClient tests (real services + fake repos, no DB) — 68 tests pass in total.
+  - `evidence/failure_matrix.csv` (12 scenarios) and `evidence/sample_logs.jsonl` were generated against the
+    real DB with each request in a rolled-back transaction (counts 30/30 before and after); generator script was
+    a throwaway in the session scratchpad, not in the repo. Checked: no narrative, `Traceback` or exception text.
+    Regenerated after the customer check below was added, so its "customer on complaint create" row shows 404.
+- **Exercises 3.4.1 unit + 3.4.2 integration tests (2026-11-02, Claude on request, not committed)**: pytest 9.2
+  installed into `.venv` (no requirements file for `app/` yet). `app/pytest.ini` (`pythonpath = .`,
+  `python_files = test*.py`, `--import-mode=importlib`). `app/tests/conftest.py`: `REVERSE_ORDER=1` reverses order.
+  - Behaviour change: `ComplaintService.__init__` now takes a 3rd argument `customerService`; `createComplaint` calls
+    `customerService.getCustomer` → `CustomerNotFoundError` (404) before inserting. `dependencies.py`,
+    `tests/testComplaintService.py` and `tests/testErrors.py` updated.
+  - `app/tests/unit/` (77 tests): `conftest.py` has the fake repos + domain/service fixtures; files
+    `testComplaintStatusRules.py` (all 16 status pairs parametrized), `testComplaintCreation.py`, `testCustomerRules.py`,
+    `testEmployeeRules.py`, `testErrorCatalog.py`.
+  - `app/tests/integration/` (36 tests, real MySQL): `conftest.py` fixture `dbSession` = outer transaction +
+    `create_savepoint` Session + seed `CUS900`/`EMP900`/`CMP900` OPEN/`CMP901` CLOSED, rolled back after each test;
+    `client`, `clientWithDatabaseDown`, `readDb`. Guide: `app/tests/integration/test_setup.md`.
+  - Evidence: `evidence/unit_test_plan.md`, `unit_test_report.txt`, `untested_risks.md`, `integration_test_report.txt`.
+    Whole suite 183 passed twice + reversed; DB counts identical before/after (customer 11, employee 10, complaint 30,
+    history 30). **Escalation indicators not done**: no such logic exists and `testing_requirements.md` /
+    `integration_test_requirements.md` were never provided.
+  - The evidence files still describe the earlier 183-test suite, before the change below.
+- **No copied fake repositories (2026-11-05, Claude on request, not committed)**: the user does not want test classes
+  that copy repository methods. Every service test now creates the real repository class on MySQL with made-up data.
+  `tests/fakeData.py` owns `startTestTransaction`, `endTestTransaction` and `addFakeData` (`CUS900`, `EMP900`, `CMP900`
+  OPEN, `CMP901` IN_PROGRESS, `CMP902` UNDER_REVIEW, `CMP903` CLOSED; next new ids are `CUS901`, `EMP901`, `CMP904`).
+  Each test rolls back. "Was it saved?" = rollback, then read (`readSaved` fixture in `tests/unit/conftest.py`,
+  `readSavedComplaint`/`readSavedEmail` in the older files), replacing the `committed` flags. Converted: `tests/unit/`,
+  `testComplaintService.py`, `testCustomerService.py`, `testErrors.py` (now overrides only `getSession`). Forced cases
+  replace one method on a real instance, e.g. `repo.getComplaints = lambda: []`. `BrokenCustomerService` in `testErrors.py`
+  stays: it is a crash stand-in for the service, not a repository copy. Removed `testFirstComplaintInAnEmptyTableIsCmp001`:
+  it needs a truly empty table and `CMP001` already exists; `generateNewComplaintId(None)` is still tested.
+  Verified: 182 passed, also reversed; DB counts unchanged. With every `commitChanges` disabled, 14 tests fail; with
+  `ComplaintRepository.updateStatus` renamed, 9 fail; with MySQL down, 112 skip (6 `testErrorCatalog` tests still run).
+  **Open with the coach**: 3.4.1's Definition of Done says "Repository mocked/faked" and step 2 says "fake repository
+  fixtures"; 3.1.2 says "Allow fake/test repositories". The user reads "fake" as fake data in a real repository instance,
+  but `tests/unit` now hits MySQL, so it may not meet that wording. `evidence/unit_test_plan.md` and
+  `unit_test_report.txt` still describe the old fakes and must be regenerated before resubmitting.
 - **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
   utility, SQL/RAG decision matrix, evaluation set.
 - Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
@@ -152,6 +210,16 @@ Exercise 2.4.1 analysis (system Python 3.14 has no SQLAlchemy; use the repo venv
 python3 -m venv .venv && .venv/bin/pip install -r deliverables/complaint_analysis/requirements.txt
 cd deliverables/complaint_analysis
 ../../.venv/bin/python complaint_analysis.py [CSV_FILE] [OUT_DIR]   # defaults data/complaints.csv, output
+```
+
+FastAPI app (`app/`, needs `app/secrets/.env.dev` with `DB_USER`/`DB_HOST`/`DB_PORT`/`DB_NAME`):
+
+```bash
+cd app
+../.venv/bin/uvicorn app:app --reload        # add --no-access-log to keep only the json log lines
+../.venv/bin/python -m pytest                       # everything (182): unit, integration, older unittest files
+../.venv/bin/python -m pytest tests/unit            # needs the course DB; skipped (not failed) if unreachable, except testErrorCatalog
+../.venv/bin/python -m pytest tests/integration     # needs the course DB; skipped (not failed) if unreachable
 ```
 
 Exit code 1 + `ERROR:` line on bad input; skipped rows print `WARNING:` and exit 0. Paths are
@@ -246,5 +314,23 @@ The active feature directory is recorded in `.specify/feature.json`.
 - Inserts that are rolled back still use up MySQL AUTO_INCREMENT numbers, so after the rollback tests the
   next real `complaint_status_history.history_id` skips a few (it was 34 in a test while 30 rows exist).
   Harmless, but don't expect ids to be gapless.
+- **3.3.2 errors**: `AppError` inherits from `ValueError`. A route that still has `except ValueError` catches it
+  before the global handler and the catalog code is lost — don't add those back. A plain `ValueError` from a
+  service (e.g. "Could not update ... email") is now a 500 `INTERNAL_ERROR` on purpose.
+- An `add_exception_handler(Exception, ...)` handler runs outside the middleware (no log line, no header), which
+  is why the catch-all 500 lives in `correlationMiddleware.py`. The handler → middleware hand-off of the error
+  code goes through `request.state.errorCode`.
+- Never log `str(e)` for DB errors: `IntegrityError` text contains the inserted values (complaint narrative).
+- Tests that use `app.dependency_overrides` must reset it in `tearDown`, or the broken DB/service leaks into
+  the next test.
+- **pytest**: test files are camelCase, so `pytest.ini` sets `python_files = test*.py`; without it pytest finds
+  nothing. Test files can't import from `conftest.py` under importlib mode — share values through fixtures.
+- **Integration fixture**: the seed must be `session.commit()`ed (releases a savepoint only), or a test's
+  `dbSession.rollback()` after an `IntegrityError` also wipes the seed.
+- **Ids sort as text**: `"CMP999" > "CMP1000"` in MySQL (verified), so id generation repeats `CMP1000` after 999.
+  MySQL lookups are case-insensitive (`cus001` finds `CUS001`, verified).
+- **Test skips look green**: nearly all service tests skip when MySQL is unreachable, so check the skipped count.
+- **Test transactions**: never open a separate `Session(engine)` to check a test's write; only the test's own session
+  sees the uncommitted outer transaction. Fake ids must stay above the course ids because new ids follow the highest one.
 - The two example complaint IDs in the requirements use different digit counts
   (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
