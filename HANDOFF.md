@@ -326,8 +326,10 @@ The active feature directory is recorded in `.specify/feature.json`.
    (reasoning models may refuse it), no late interaction (`use_late_interaction=False`), cross-encoder kept, own
    Chroma collections `policies_py_openai`/`policies_lc_openai` (1536-number vectors vs nomic's 768). nomic prefixes
    only for local (`document_prefix`/`query_prefix`). Both `Py*` and `LC*` classes switch (`ChatOpenAI`,
-   `OpenAIEmbeddings`). Packages: openai 3.48.0, langchain-openai 1.7.4 (nothing existing moved). `app/.env.example`
-   added (var names only). The RAG module loads `secrets/.env.dev` itself for CLI runs.
+   `OpenAIEmbeddings`). Packages: openai 3.48.0, langchain-openai 1.7.4 (nothing existing moved).
+   `app/secrets/.env.example` lists every variable name, no values. `.gitignore` ignores the folder's contents
+   (`**/secrets/*`) with an exception (`!**/secrets/.env.example`); ignoring the folder itself (`secrets/`) would make
+   the exception impossible. `.env.dev`/`.env.prod` stay ignored by their own lines too. The RAG module loads `secrets/.env.dev` itself for CLI runs.
    Service changes: RAG imported lazily (app import 0.6 s, no torch until the first question); terminal JSON lines per
    job: `RAG job queued` → `RAG job loading the pipeline (first question)` → `RAG job crafting the answer` →
    `RAG job done` with `answer`, `sources`, `model_seconds`, `total_seconds` (or `RAG job failed`, ERROR, `error_type`);
