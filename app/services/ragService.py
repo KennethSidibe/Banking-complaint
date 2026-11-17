@@ -9,7 +9,8 @@ from errors import RagJobNotFoundError
 
 # only for the type hints, the real import happens in loadPipeline (see __init__)
 if TYPE_CHECKING:
-    from RAG.app_modular_rag import ContextBuilder, Generator, Reranker, Retriever
+    from RAG.contextBuilder import ContextBuilder
+    from RAG.ragTypes import Generator, Reranker, Retriever
 
 logger = logging.getLogger("complaintApi")
 
@@ -43,7 +44,7 @@ class RagService:
         self.jobs: dict[str, RagJob] = {}
         # one worker = one question at a time, the others wait in its queue
         self.executor = ThreadPoolExecutor(max_workers=1)
-        # the RAG file imports torch, langchain, chromadb... (a few seconds, a few hundred MB)
+        # the RAG modules import torch, langchain, chromadb... (a few seconds, a few hundred MB)
         # so nothing is imported or loaded until the first question, the app starts fast
         self.funnel: tuple[Retriever, list[Reranker]] | None = None
         self.contextBuilder: ContextBuilder | None = None
@@ -103,14 +104,17 @@ class RagService:
 
     def loadPipeline(self):
         # imported here and not at the top of the file, see __init__
-        from RAG.app_modular_rag import CONFIG, ContextBuilder, PyGenerator, build_funnel
+        from RAG.config import CONFIG
+        from RAG.contextBuilder import ContextBuilder
+        from RAG.generators import PyGenerator
+        from RAG.pipeline import build_funnel
         if self.funnel is None:
             self.funnel = build_funnel(CONFIG)
         self.contextBuilder = ContextBuilder(CONFIG)
         self.generator = PyGenerator(CONFIG)
 
     def answerQuestion(self, question: str, start: float) -> RagResult:
-        from RAG.app_modular_rag import run_funnel
+        from RAG.pipeline import run_funnel
         assert self.funnel is not None and self.contextBuilder is not None and self.generator is not None
         retriever, rerankers = self.funnel
 
