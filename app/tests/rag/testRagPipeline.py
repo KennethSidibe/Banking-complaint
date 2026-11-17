@@ -1,12 +1,9 @@
 import pytest
 
-from RAG.app_modular_rag import (
-    CONFIG,
-    ContextBuilder,
-    LCGenerator,
-    PyGenerator,
-    answer_question,
-)
+from RAG.config import CONFIG
+from RAG.contextBuilder import ContextBuilder
+from RAG.generators import LCGenerator, PyGenerator
+from RAG.pipeline import answer_question
 
 # these load the real models and call the real ollama, so they only run with: pytest -m rag
 # they check that every stage gives something back, not that the answer is right

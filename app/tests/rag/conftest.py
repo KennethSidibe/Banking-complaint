@@ -3,16 +3,12 @@ import os
 import ollama
 import pytest
 
-from RAG.app_modular_rag import (
-    CONFIG,
-    TEST_QUERIES,
-    PyDocxChunker,
-    build_funnel,
-    load_or_build_chunks,
-)
+from RAG.config import CONFIG, TEST_QUERIES
+from RAG.pipeline import build_funnel
+from RAG.policyChunker import PyDocxChunker, load_or_build_chunks
 
 
-# the tests use whichever provider PROVIDER selects in RAG/app_modular_rag.py
+# the tests use whichever provider PROVIDER selects in RAG/config.py
 # skip instead of fail when that provider can't be reached
 @pytest.fixture(scope="session")
 def providerReady():

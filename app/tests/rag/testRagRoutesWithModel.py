@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app import app
 from dependencies import getRagService
-from RAG.app_modular_rag import CONFIG, TEST_QUERIES
+from RAG.config import CONFIG, TEST_QUERIES
 from services.ragService import RagService
 
 # real models and real ollama, only with: pytest -m rag

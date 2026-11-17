@@ -1,6 +1,7 @@
 import os
 
-from RAG.app_modular_rag import CONFIG, PyDocxChunker
+from RAG.config import CONFIG
+from RAG.policyChunker import PyDocxChunker
 
 # no model and no ollama here, these run with the normal pytest run
 
