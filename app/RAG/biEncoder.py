@@ -1,12 +1,11 @@
 # Stage 2: keep the candidates whose embedding is closest to the question's.
 from __future__ import annotations
 
-from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings  # App: type shared by OpenAI and Ollama embeddings
 from langchain_ollama import OllamaEmbeddings
 from langchain_openai import OpenAIEmbeddings  # App: OpenAI provider
 
-from RAG.chromaStore import chunk_metadata, get_chroma_client
+from RAG.chromaStore import chunk_metadata, find_missing_chunks, open_collection, open_lc_store
 from RAG.config import RAG_config
 from RAG.providers import document_prefix, embed_documents, embed_query, query_prefix
 from RAG.ragTypes import Candidate, Chunk, Reranker
@@ -29,21 +28,13 @@ class PyBiEncoderReranker(Reranker):
 
     def __init__(self, cfg: RAG_config) -> None:
         self.cfg = cfg
-        client = get_chroma_client(cfg)
-        self.collection = client.get_or_create_collection(
-            name=cfg.collection_py,
-            configuration={"hnsw": {"space": "cosine"}},
-            embedding_function=None,
-        )
+        self.collection = open_collection(cfg)
 
     def index(self, chunks: list[Chunk]) -> None:
         """Embed and store only the chunks Chroma doesn't have yet."""
-        all_ids = [chunk.id for chunk in chunks]
-        found = self.collection.get(ids=all_ids, include=[])
-        existing_ids = set(found["ids"])
-        missing = [chunk for chunk in chunks if chunk.id not in existing_ids]
+        missing = find_missing_chunks(self.collection, chunks)
 
-        print(f"{self.name}: {len(existing_ids)} already stored, embedding {len(missing)}")
+        print(f"{self.name}: {len(chunks) - len(missing)} already stored, embedding {len(missing)}")
         batch_size = self.cfg.embed_batch_size
 
         for start in range(0, len(missing), batch_size):
@@ -92,20 +83,12 @@ class LCBiEncoderReranker(Reranker):
             embeddings = OpenAIEmbeddings(model=cfg.EMBED_MODEL)
         else:
             embeddings = OllamaEmbeddings(model=cfg.EMBED_MODEL)
-        self.store = Chroma(
-            client=get_chroma_client(cfg),
-            collection_name=cfg.collection_lc,
-            embedding_function=embeddings,
-            collection_configuration={"hnsw": {"space": "cosine"}},
-        )
+        self.store = open_lc_store(cfg, embeddings)
 
     def index(self, chunks: list[Chunk]) -> None:
         """Embed and store only the chunks Chroma doesn't have yet."""
-        all_ids = [chunk.id for chunk in chunks]
-        found = self.store.get(ids=all_ids, include=[])
-        existing_ids = set(found["ids"])
-        missing = [chunk for chunk in chunks if chunk.id not in existing_ids]
-        print(f"{self.name}: {len(existing_ids)} already stored, embedding {len(missing)}")
+        missing = find_missing_chunks(self.store, chunks)
+        print(f"{self.name}: {len(chunks) - len(missing)} already stored, embedding {len(missing)}")
 
         batch_size = self.cfg.embed_batch_size
         for start in range(0, len(missing), batch_size):
