@@ -8,6 +8,7 @@ from api.customerRoutes import router as customerRouter
 from api.employeeRoutes import router as employeeRouter
 from api.complaintStatusRoutes import router as complaintStatusRouter
 from api.ragRoutes import router as ragRouter
+from api.agentRoutes import router as agentRouter
 from errors import AppError
 from errorHandlers import handleAppError, handleHttpError, handleValidationError, handleIntegrityError, handleDependencyUnavailable
 from correlationMiddleware import correlationIdMiddleware
@@ -22,6 +23,7 @@ app.include_router(customerRouter)
 app.include_router(employeeRouter)
 app.include_router(complaintStatusRouter)
 app.include_router(ragRouter)
+app.include_router(agentRouter)
 
 # when this error escapes a route -> call this function (errorHandlers.py)
 app.add_exception_handler(AppError, handleAppError)
