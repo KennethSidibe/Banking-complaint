@@ -14,3 +14,6 @@ deliverables/
 documentation/
 app/database/chromaStore/
 app/RAG/chunks/
+app/tests/rag/results/
+app/agent/openaiUsage.json
+app/tests/agent/results/
