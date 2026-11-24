@@ -13,6 +13,12 @@ class CustomerService:
             raise CustomerNotFoundError(f"Customer {customerId} not found")
         return customer
 
+    def getCustomerWithoutContactDetails(self, customerId):
+        customer = self.customerRepository.getByIdWithoutContactDetails(customerId)
+        if customer is None:
+            raise CustomerNotFoundError(f"Customer {customerId} not found")
+        return customer
+
     def createCustomer(self, firstName:str, lastName:str, email:str, phoneNumber:str | None, segment:CustomerSegment):
 
         # Check email

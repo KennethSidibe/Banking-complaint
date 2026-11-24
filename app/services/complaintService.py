@@ -2,7 +2,7 @@ from repositories.complaintRepositories import ComplaintRepository
 from services.complaintStatusHistoryService import ComplaintStatusHistoryService
 from services.customerService import CustomerService
 from models.Enums import allowedStatusTransition, ComplaintStatus, ComplaintPriority, ComplaintCategory, ComplaintChannel
-from errors import ComplaintNotFoundError, InvalidStatusTransitionError, InvalidInputError
+from errors import ComplaintNotFoundError, InvalidStatusTransitionError, InvalidInputError, NoAccountLinkedError
 class ComplaintService:
     complaintRepository:ComplaintRepository
     complaintStatusHistoryService:ComplaintStatusHistoryService
@@ -17,7 +17,14 @@ class ComplaintService:
         if complaint is None:
             raise ComplaintNotFoundError(f"Complaint Id not found {complaintId}")
         return complaint
-        
+
+    def getLinkedAccountId(self, complaintId:str):
+        # the account the complaint is about, a complaint can also be about no account (e.g. a service delay)
+        complaint = self.getComplaint(complaintId)
+        if complaint.accountId is None:
+            raise NoAccountLinkedError(f"Complaint {complaintId} is not linked to an account.")
+        return complaint.accountId
+
 
     def getAllComplaints(self):
         # empty list is fine, it just means there are no complaints yet

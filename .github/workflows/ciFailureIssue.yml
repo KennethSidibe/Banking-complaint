@@ -1,0 +1,54 @@
+# Pipeline 3: when the tests fail, open a GitHub issue so the failure is tracked and not forgotten.
+# If an open issue already exists for the same workflow and branch, it adds a comment instead of a new issue.
+# GitHub only runs workflow_run workflows from the version of this file on main, so it starts once it is merged.
+name: CI failure issue
+
+on:
+  workflow_run:
+    workflows: ["Tests", "Pull request checks"]
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  openIssue:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+
+    steps:
+      # values from the failed run go through env, not straight into the script,
+      # because a branch name could contain shell commands
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          title="CI failed: $WORKFLOW_NAME on $BRANCH"
+          body="The **$WORKFLOW_NAME** workflow failed.
+
+          - Branch: \`$BRANCH\`
+          - Commit: \`$COMMIT\`
+          - Triggered by: \`$EVENT\`, pushed by \`$ACTOR\`
+          - Failed run: $RUN_URL
+
+          Open the run, look for the red step, fix it and push again. Close this issue once the tests pass."
+
+          # --force: create the label, or do nothing if it is already there
+          gh label create ci-failure --color B60205 --description "Opened automatically when the tests fail" --force
+
+          existing=$(gh issue list --label ci-failure --state open --json number,title \
+            | jq -r --arg title "$title" '.[] | select(.title == $title) | .number' | head -n 1)
+
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+            echo "Commented on issue #$existing"
+          else
+            gh issue create --title "$title" --label ci-failure --body "$body"
+          fi

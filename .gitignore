@@ -2,7 +2,8 @@
 .DS_Store
 __pycache__/
 *.db
-secrets/
+**/secrets/*
+!**/secrets/.env.example
 .env.dev
 .env.prod
 layered-architecture-demo/
@@ -11,3 +12,8 @@ docs/
 Requirements
 deliverables/
 documentation/
+app/database/chromaStore/
+app/RAG/chunks/
+app/tests/rag/results/
+app/agent/openaiUsage.json
+app/tests/agent/results/

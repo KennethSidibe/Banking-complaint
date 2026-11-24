@@ -1,0 +1,1089 @@
+{
+  "tools": [
+    {
+      "name": "getComplaint",
+      "description": "The complaint: category, channel, text, priority, status.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "ComplaintCategory": {
+            "enum": [
+              "Fee Dispute",
+              "Service Delay",
+              "Transaction Error",
+              "Online Banking",
+              "Card Issue",
+              "Fraud Claim",
+              "Customer Service"
+            ],
+            "title": "ComplaintCategory",
+            "type": "string"
+          },
+          "ComplaintChannel": {
+            "enum": [
+              "Phone",
+              "Email",
+              "Branch",
+              "Web"
+            ],
+            "title": "ComplaintChannel",
+            "type": "string"
+          },
+          "ComplaintPriority": {
+            "enum": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ],
+            "title": "ComplaintPriority",
+            "type": "string"
+          },
+          "ComplaintStatus": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "UNDER_REVIEW",
+              "CLOSED"
+            ],
+            "title": "ComplaintStatus",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "complaintId": {
+            "title": "Complaintid",
+            "type": "string"
+          },
+          "customerId": {
+            "title": "Customerid",
+            "type": "string"
+          },
+          "receivedAt": {
+            "format": "date-time",
+            "title": "Receivedat",
+            "type": "string"
+          },
+          "channel": {
+            "$ref": "#/$defs/ComplaintChannel"
+          },
+          "category": {
+            "$ref": "#/$defs/ComplaintCategory"
+          },
+          "complaintText": {
+            "title": "Complainttext",
+            "type": "string"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ComplaintPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/ComplaintStatus"
+          },
+          "assignedAnalystId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignedanalystid"
+          }
+        },
+        "required": [
+          "complaintId",
+          "customerId",
+          "receivedAt",
+          "channel",
+          "category",
+          "complaintText",
+          "priority",
+          "status",
+          "assignedAnalystId"
+        ],
+        "title": "ComplaintResponse",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getCustomer",
+      "description": "The customer who made the complaint, without contact details.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "CustomerSegment": {
+            "enum": [
+              "Retail",
+              "Premier",
+              "Business"
+            ],
+            "title": "CustomerSegment",
+            "type": "string"
+          }
+        },
+        "description": "Email and phone number are never returned (FR-015: personal data is masked for the agent).",
+        "properties": {
+          "customerId": {
+            "title": "Customerid",
+            "type": "string"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "lastName": {
+            "title": "Lastname",
+            "type": "string"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CustomerSegment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customerSince": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customersince"
+          }
+        },
+        "required": [
+          "customerId",
+          "firstName",
+          "lastName",
+          "segment",
+          "customerSince"
+        ],
+        "title": "CustomerFacts",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getAccount",
+      "description": "The account the complaint is about, number masked. Returns the error NO_ACCOUNT_LINKED when the complaint has no account.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "AccountStatus": {
+            "enum": [
+              "ACTIVE",
+              "FROZEN",
+              "INACTIVE"
+            ],
+            "title": "AccountStatus",
+            "type": "string"
+          },
+          "AccountType": {
+            "enum": [
+              "Chequing",
+              "Savings",
+              "Business"
+            ],
+            "title": "AccountType",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "accountId": {
+            "title": "Accountid",
+            "type": "string"
+          },
+          "accountType": {
+            "$ref": "#/$defs/AccountType"
+          },
+          "status": {
+            "$ref": "#/$defs/AccountStatus"
+          },
+          "accountNumberLastFour": {
+            "description": "Only the last four digits (FR-015).",
+            "maxLength": 4,
+            "title": "Accountnumberlastfour",
+            "type": "string"
+          },
+          "currentBalance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentbalance"
+          },
+          "openedDate": {
+            "format": "date",
+            "title": "Openeddate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "accountType",
+          "status",
+          "accountNumberLastFour",
+          "currentBalance",
+          "openedDate"
+        ],
+        "title": "AccountFacts",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getServiceRequests",
+      "description": "Service requests of the complaint's customer.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "ServiceRequestFacts": {
+            "properties": {
+              "requestId": {
+                "title": "Requestid",
+                "type": "string"
+              },
+              "accountId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Accountid"
+              },
+              "requestType": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "e.g. PIN Reset, Card Replacement, Address Change.",
+                "title": "Requesttype"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "OPEN or CLOSED.",
+                "title": "Status"
+              },
+              "createdAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Createdat"
+              },
+              "closedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Closedat"
+              }
+            },
+            "required": [
+              "requestId",
+              "accountId",
+              "requestType",
+              "status",
+              "createdAt",
+              "closedAt"
+            ],
+            "title": "ServiceRequestFacts",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "serviceRequests": {
+            "description": "The service requests of the complaint's customer, newest first. Empty if none.",
+            "items": {
+              "$ref": "#/$defs/ServiceRequestFacts"
+            },
+            "title": "Servicerequests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "serviceRequests"
+        ],
+        "title": "ServiceRequestsOutput",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getTransactions",
+      "description": "Transactions of the complaint's account.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          },
+          "fromDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "First day to include. Leave empty for no lower limit.",
+            "title": "Fromdate"
+          },
+          "toDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Last day to include. Leave empty for no upper limit.",
+            "title": "Todate"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "TransactionsInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "TransactionFacts": {
+            "properties": {
+              "transactionId": {
+                "title": "Transactionid",
+                "type": "string"
+              },
+              "accountId": {
+                "title": "Accountid",
+                "type": "string"
+              },
+              "transactionType": {
+                "description": "DEBIT or CREDIT.",
+                "title": "Transactiontype",
+                "type": "string"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "title": "Amount"
+              },
+              "processedAt": {
+                "format": "date-time",
+                "title": "Processedat",
+                "type": "string"
+              },
+              "balanceBefore": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Balancebefore"
+              },
+              "balanceAfter": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Balanceafter"
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Description"
+              }
+            },
+            "required": [
+              "transactionId",
+              "accountId",
+              "transactionType",
+              "amount",
+              "processedAt",
+              "balanceBefore",
+              "balanceAfter",
+              "description"
+            ],
+            "title": "TransactionFacts",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "transactions": {
+            "description": "Transactions of the complaint's account, oldest first. Empty if none.",
+            "items": {
+              "$ref": "#/$defs/TransactionFacts"
+            },
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "TransactionsOutput",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getFees",
+      "description": "Fees charged on the complaint's account.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "FeeFacts": {
+            "properties": {
+              "feeId": {
+                "title": "Feeid",
+                "type": "string"
+              },
+              "accountId": {
+                "title": "Accountid",
+                "type": "string"
+              },
+              "transactionId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The transaction that caused the fee, if known.",
+                "title": "Transactionid"
+              },
+              "feeType": {
+                "description": "e.g. Overdraft, Maintenance, Wire.",
+                "title": "Feetype",
+                "type": "string"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "title": "Amount"
+              },
+              "chargedAt": {
+                "format": "date-time",
+                "title": "Chargedat",
+                "type": "string"
+              },
+              "reversed": {
+                "title": "Reversed",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "feeId",
+              "accountId",
+              "transactionId",
+              "feeType",
+              "amount",
+              "chargedAt",
+              "reversed"
+            ],
+            "title": "FeeFacts",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "fees": {
+            "description": "Fees on the complaint's account, oldest first. Empty if none.",
+            "items": {
+              "$ref": "#/$defs/FeeFacts"
+            },
+            "title": "Fees",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fees"
+        ],
+        "title": "FeesOutput",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getComplaintStatusHistory",
+      "description": "Every status change of the complaint.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "complaintId": {
+            "description": "The complaint being investigated, e.g. CMP001. Only data linked to this complaint is returned.",
+            "title": "Complaintid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "complaintId"
+        ],
+        "title": "ComplaintIdInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "ComplaintStatus": {
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "UNDER_REVIEW",
+              "CLOSED"
+            ],
+            "title": "ComplaintStatus",
+            "type": "string"
+          },
+          "ComplaintStatusHistoryResponse": {
+            "properties": {
+              "historyId": {
+                "title": "Historyid",
+                "type": "integer"
+              },
+              "complaintId": {
+                "title": "Complaintid",
+                "type": "string"
+              },
+              "oldStatus": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ComplaintStatus"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "newStatus": {
+                "$ref": "#/$defs/ComplaintStatus"
+              },
+              "changedBy": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Changedby"
+              },
+              "changedAt": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Changedat"
+              },
+              "comments": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Comments"
+              }
+            },
+            "required": [
+              "historyId",
+              "complaintId",
+              "oldStatus",
+              "newStatus",
+              "changedBy",
+              "changedAt",
+              "comments"
+            ],
+            "title": "ComplaintStatusHistoryResponse",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "history": {
+            "description": "Status changes, oldest first.",
+            "items": {
+              "$ref": "#/$defs/ComplaintStatusHistoryResponse"
+            },
+            "title": "History",
+            "type": "array"
+          }
+        },
+        "required": [
+          "history"
+        ],
+        "title": "StatusHistoryOutput",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getPolicyDocument",
+      "description": "One policy's name, version and effective date.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "policyId": {
+            "description": "Policy id from the policy_document table, e.g. POL002.",
+            "title": "Policyid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policyId"
+        ],
+        "title": "PolicyDocumentInput",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "policyId": {
+            "title": "Policyid",
+            "type": "string"
+          },
+          "policyName": {
+            "title": "Policyname",
+            "type": "string"
+          },
+          "versionNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versionnumber"
+          },
+          "effectiveDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effectivedate"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "policyId",
+          "policyName",
+          "versionNumber",
+          "effectiveDate",
+          "status"
+        ],
+        "title": "PolicyDocumentFacts",
+        "type": "object"
+      }
+    },
+    {
+      "name": "getPolicySection",
+      "description": "The text of one policy section.",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "sectionId": {
+            "description": "Section id from the policy_section table, e.g. SEC002.",
+            "title": "Sectionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId"
+        ],
+        "title": "PolicySectionInput",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "sectionId": {
+            "title": "Sectionid",
+            "type": "string"
+          },
+          "policyId": {
+            "title": "Policyid",
+            "type": "string"
+          },
+          "sectionTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sectiontitle"
+          },
+          "sectionText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sectiontext"
+          }
+        },
+        "required": [
+          "sectionId",
+          "policyId",
+          "sectionTitle",
+          "sectionText"
+        ],
+        "title": "PolicySectionFacts",
+        "type": "object"
+      }
+    },
+    {
+      "name": "searchPolicies",
+      "description": "Search the approved policies (RAG retrieval, no generated answer).",
+      "readOnly": true,
+      "input": {
+        "properties": {
+          "question": {
+            "description": "What to look for in the approved policies, in plain words.",
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "maxResults": {
+            "default": 5,
+            "description": "How many policy chunks to return, best first.",
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Maxresults",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "SearchPoliciesInput",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "PolicyChunk": {
+            "properties": {
+              "number": {
+                "description": "Rank of the chunk in this search, 1 = best. Cite the chunkId, not this.",
+                "title": "Number",
+                "type": "integer"
+              },
+              "chunkId": {
+                "description": "Cite the chunk with this id in brackets, e.g. [a4f39fce3fbd].",
+                "title": "Chunkid",
+                "type": "string"
+              },
+              "sourceId": {
+                "description": "The policy the chunk comes from, e.g. KB-002 or BUL-2026-01.",
+                "title": "Sourceid",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "text": {
+                "description": "The exact policy text. Quote it, never reword it as a citation.",
+                "title": "Text",
+                "type": "string"
+              },
+              "score": {
+                "description": "Cross-encoder relevance score, higher is better.",
+                "title": "Score",
+                "type": "number"
+              }
+            },
+            "required": [
+              "number",
+              "chunkId",
+              "sourceId",
+              "title",
+              "text",
+              "score"
+            ],
+            "title": "PolicyChunk",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "chunks": {
+            "description": "Policy evidence only, no generated answer. Empty means no policy was found.",
+            "items": {
+              "$ref": "#/$defs/PolicyChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "chunks"
+        ],
+        "title": "PolicySearchOutput",
+        "type": "object"
+      }
+    }
+  ],
+  "toolError": {
+    "description": "What every tool returns instead of its output when it can't answer. Codes are in tool_error_matrix.csv.",
+    "properties": {
+      "code": {
+        "description": "e.g. COMPLAINT_NOT_FOUND, NO_ACCOUNT_LINKED, NOT_ALLOWED, DEPENDENCY_UNAVAILABLE.",
+        "title": "Code",
+        "type": "string"
+      },
+      "message": {
+        "description": "What went wrong, without personal data.",
+        "title": "Message",
+        "type": "string"
+      },
+      "nextStep": {
+        "description": "What the agent should do now, e.g. stop and refer to the analyst.",
+        "title": "Nextstep",
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "message",
+      "nextStep"
+    ],
+    "title": "ToolError",
+    "type": "object"
+  },
+  "agentOutput": {
+    "properties": {
+      "recommendationText": {
+        "description": "What the analyst should do next and why, in your own words. Cite policy chunks by chunkId in brackets, e.g. [a4f39fce3fbd].",
+        "minLength": 1,
+        "title": "Recommendationtext",
+        "type": "string"
+      },
+      "factsUsed": {
+        "description": "The facts the text relies on, each with where it came from, e.g. 'FEE003: Overdraft fee 45.00, not reversed'.",
+        "items": {
+          "type": "string"
+        },
+        "title": "Factsused",
+        "type": "array"
+      },
+      "citedChunkIds": {
+        "description": "chunkId of every policy chunk cited in the text.",
+        "items": {
+          "type": "string"
+        },
+        "title": "Citedchunkids",
+        "type": "array"
+      },
+      "needsHumanApproval": {
+        "description": "True when the action is sensitive, e.g. a refund, a fee reversal, compensation or suspected fraud.",
+        "title": "Needshumanapproval",
+        "type": "boolean"
+      },
+      "confidenceScore": {
+        "description": "0 to 100: how well the facts and the policy support the recommendation.",
+        "maximum": 100,
+        "minimum": 0,
+        "title": "Confidencescore",
+        "type": "number"
+      },
+      "complaintId": {
+        "title": "Complaintid",
+        "type": "string"
+      },
+      "label": {
+        "const": "System-generated",
+        "default": "System-generated",
+        "title": "Label",
+        "type": "string"
+      }
+    },
+    "required": [
+      "recommendationText",
+      "factsUsed",
+      "citedChunkIds",
+      "needsHumanApproval",
+      "confidenceScore",
+      "complaintId"
+    ],
+    "title": "RecommendationDraft",
+    "type": "object"
+  }
+}
