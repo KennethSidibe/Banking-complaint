@@ -1,0 +1,79 @@
+# Pipeline 1: runs the test suite (pytest -m "not rag") on a fresh Ubuntu machine.
+# Runs on every push to main, when pullRequestChecks.yml calls it, or by hand from the Actions tab.
+# No OpenAI key is needed: the tests that call OpenAI are marked "rag" and pytest.ini skips them.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # a throwaway MySQL, same version as the course server, deleted when the job ends
+    services:
+      mysql:
+        image: mysql:9.6
+        env:
+          MYSQL_ROOT_PASSWORD: ciTestPassword
+          MYSQL_DATABASE: complaintsCi
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pciTestPassword"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    # database/databaseManager.py reads these. They only open the throwaway database above, so they are not secrets
+    env:
+      DB_USER: root
+      DB_PASSWORD: ciTestPassword
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: complaintsCi
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      # the normal torch from PyPI brings ~3 GB of GPU libraries, the CPU build is much smaller
+      # requirements.txt then sees torch 2.15.0 is already there and keeps it
+      - name: Install CPU-only torch
+        run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install the app's packages
+        run: pip install -r requirements.txt
+
+      # the Hugging Face models (token splitter, cross-encoder) are downloaded on the first run only,
+      # later runs restore them from this cache. Change the key to force a new download
+      - name: Cache the Hugging Face models
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-models-v1
+
+      - name: Create the tables and the made-up data
+        run: python -m tests.seedCiDatabase
+
+      # -rs lists every skipped test and why, so a test that skipped because MySQL was down shows up
+      - name: Run the tests
+        run: python -m pytest -rs

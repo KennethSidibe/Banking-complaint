@@ -1,0 +1,15 @@
+# Pipeline 2: runs the tests on every pull request into main (opened, new commits pushed, reopened).
+# It doesn't repeat the steps, it calls tests.yml, so the tests are only written in one place.
+# The result shows on the pull request page as a green tick or a red cross.
+name: Pull request checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
