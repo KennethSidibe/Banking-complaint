@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from sqlalchemy import update, select
 from models.models import Customer, CustomerSegment
 
@@ -10,6 +10,14 @@ class CustomerRepository:
 
     def getById(self, customerId):
         return self.session.get(Customer, customerId)
+
+    def getByIdWithoutContactDetails(self, customerId):
+        # never asks MySQL for email or phone_number: the agent's account isn't allowed to read them
+        return self.session.scalars(
+            select(Customer)
+            .options(load_only(Customer.firstName, Customer.lastName, Customer.segment, Customer.dateCreated))
+            .where(Customer.customerId == customerId)
+        ).first()
 
     def getCustomers(self):
         # TODO write a func to get all customers

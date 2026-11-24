@@ -30,11 +30,44 @@ class RagJobNotFoundError(AppError):
     code = "RAG_JOB_NOT_FOUND"
     statusCode = 404
 
+# not in the catalog either, raised by the agent's lookup tools (agent/tools.py)
+class NoAccountLinkedError(AppError):
+    code = "NO_ACCOUNT_LINKED"
+    statusCode = 404
+
+class AccountNotFoundError(AppError):
+    code = "ACCOUNT_NOT_FOUND"
+    statusCode = 404
+
+class PolicyNotFoundError(AppError):
+    code = "POLICY_NOT_FOUND"
+    statusCode = 404
+
+class PolicySectionNotFoundError(AppError):
+    code = "POLICY_SECTION_NOT_FOUND"
+    statusCode = 404
+
+# not in the catalog either, the investigation agent (api/agentRoutes.py)
+class AgentJobNotFoundError(AppError):
+    code = "AGENT_JOB_NOT_FOUND"
+    statusCode = 404
+
+# only an analyst can have an investigation, so only an analyst can ask the agent for a draft
+class NotAnAnalystError(AppError):
+    code = "NOT_AN_ANALYST"
+    statusCode = 422
+
+# the cost guardrails in agent/agentConfig.py (daily OpenAI budget, queue full)
+class AgentBudgetExceededError(AppError):
+    code = "AGENT_BUDGET_EXCEEDED"
+    statusCode = 429
+
 class InvalidStatusTransitionError(AppError):
     code = "INVALID_STATUS_TRANSITION"
     statusCode = 409
 
-# the request is well formed but breaks a business rule (empty complaint text, unknown customer id...)
+# the request is well formed but breaks a business rule 
+# (empty complaint text, unknown customer id...)
 class InvalidInputError(AppError):
     code = "VALIDATION_ERROR"
     statusCode = 422
