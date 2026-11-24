@@ -1,449 +1,361 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-11-09_
+_Last updated: 2026-11-19 (investigation agent added). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
+(`git log -p HANDOFF.md`, last long version is commit `1adf7db` plus that day's working copy)._
 
 ## 1. What this project is
 
-An FDM Sprint 1 training exercise: a guided digital assistant for a fictional bank's complaint
-analysts. Complaint handling today needs repeated manual checks across structured records and
-policy documents, so it is slow, inconsistent and hard to audit. The assistant gathers exact facts
-from records, retrieves cited policy passages, flags missing information, drafts an advisory
-recommendation and routes sensitive decisions to a human Supervisor. It supports analysts; it
-never makes final high-risk decisions or contacts customers. All data is synthetic.
+An FDM training project (AI Forward Deployed Engineer course), built week by week from the exercise
+briefs in `exercices/`. The product is an assistant for a fictional bank's complaint analysts: today
+they check records and policy documents by hand, which is slow, inconsistent and hard to audit. The
+assistant gathers exact facts from the database (SQL), finds cited policy passages (RAG), and drafts
+a recommendation, while every sensitive decision stays with a human Supervisor. It never decides a
+high-risk outcome or contacts customers. All data is synthetic. Week 5 (now) adds a controlled agent.
 
 ## 2. Current state
 
-- **Done**: Constitution v1.0.0 (`.specify/memory/constitution.md`) and the feature spec
-  `specs/001-complaint-investigation-assistant/spec.md` (6 user stories, FR-001–FR-033,
-  SC-001–SC-010). Quality checklist passes. No open clarification markers.
-- **Done (plan)**: `specs/001-…/plan.md`, `research.md` (decisions R1–R12 + SQL/RAG matrix),
-  `data-model.md` (tables, state machine, urgency/evidence rules), `contracts/` (HTTP API, CLI,
-  LLM outputs), `quickstart.md` (setup + scenarios S1–S10 + eval). Constitution check: PASS.
-- **Done (clarify, 2026-10-19)**: 4 clarifications (CL-003…CL-006) integrated into spec
-  (FR-005a/b, FR-015a/b, FR-026a, FR-034–036, SC-011–013). Supporting docs in `specs/001-…/`:
-  `clarification_log.md`, `alignment_notes.md`, `personas.md`, `current_state_journey.md`,
-  `assisted_journey.md`. Coach task (US-001/US-002 backlog) in `docs/business-problem-summary.md`
-  and `docs/sprint-1-backlog.md`.
-- **Plan refreshed (2026-10-19)** for CL-003…CL-006: research R13–R16, intake_extraction table,
-  queue/claim/reassign/reveal endpoints, review due times, quickstart S0, S11–S15.
-- **Done (tasks, 2026-10-19)**: `specs/001-…/tasks.md` — 100 tasks (T001–T100), tests included
-  (Constitution VIII). Build order: Setup → Foundational → US2 → US1 → US3 → US4 → US5 → US6.
-- **Done (ERD, 2026-10-20)**: `specs/001-…/erd.png` (+ `erd.svg` source) — simple crow's-foot ERD
-  of the 16 persisted tables in `data-model.md` (key columns only, not every field). Drawn by a
-  throwaway script; if `data-model.md` changes, the ERD must be redrawn by hand or regenerated.
-- **Done (study guide, 2026-10-23)**: `docs/sql-study-guide.md` — trainee study notes + solved
-  MySQL 8 queries for the 16 exercise questions (Basic 1–8, Join 1–4, Advanced 1–4). Written by a
-  writer agent, approved by a critic agent after 2 rounds. **Queries never run against a DB.**
-  The exercise DB (MySQL, `priority`, `date_closed`, `new_status`, `history_id`) differs from
-  `data-model.md`; the guide flags assumed names (`full_name`, `product_type`, `complaint_account`,
-  `changed_at`) in a "check yours" box.
-- **Done (Exercise 2.4.1 Python analysis, 2026-10-26)**: `deliverables/complaint_analysis/` —
-  `complaint_analysis.py` (~215 lines, plain student style: a few simple functions
-  `read_csv` / `count_missing` / `clean_rows` / `make_db` / `run_queries` / `write_csv` /
-  `write_summary` / `main`, f-strings, no classes, type hints, docstrings or logging. The user
-  rejected both the polished version and a flat no-function script; keep it at this level):
-  csv load + validation → `sqlite3` builds `output/complaints.db` → raw SQL via SQLAlchemy
-  `text()` → `output/complaint_analysis_output.csv` + `output/complaint_analysis_summary.md`.
-  `output/failure_test_results.md` is **hand-written** from real runs of 4 cases (missing file,
-  missing column, xlsx-as-csv, incomplete rows; fixtures `data/test_*.csv`).
-  **Run on the real course extract** (120 complaints, 0 skipped; Mortgage Servicing highest at
-  25.8%; 34 closed, mean 10.1 / median 9 days) — figures match an independent recount from the
-  original workbook. `complaint_analysis_requirements.md` and the 2.2.2 metric definitions are
-  still not in the repo. Not committed; PR not opened.
-- **2.4.1 restart (2026-10-26)**: the user is starting the exercise over and writing it themselves
-  in the empty `deliverables/complaint_analysis/complaint_analysis_2.py`.
-  `docs/exercise-2-4-1-explained.md` is a plain-English explanation of the PDF
-  (`exercices/Exercise_2_4_1_Python_Analysis.pdf`): inputs, the 4 steps, deliverables, submission
-  and open questions. Key reading: the PDF puts DB access in 2.4.2, so 2.4.1 is about file
-  handling and validation, with sqlite3 optional.
-- **Learning aid (2026-10-27)**: `layered-architecture-demo/` is a standalone teaching app,
-  **not a course deliverable**, so it does not follow the plain-draft style rule. It shows the
-  Presentation → Business → Persistence → Database diagram using complaint rules (8-week FCA
-  deadline, priority rules, duplicate check, supervisor sign-off to close HIGH). It has two front
-  ends (`presentation/cli.py`, and `presentation/web.py` serving the browser UI
-  `presentation/static/index.html`) that share one `business/complaint_service.py`. The UI animates
-  each request's trace lines (sent back in every `/api/*` JSON response) across the 4 layers.
-  Run `python3 main.py web` (port 8000) or `python3 main.py --trace demo` from that folder;
-  the UI was API-tested with curl but **never viewed in a browser by Claude** (no Chrome here); tests are `python3 -m unittest -v` (10 pass).
-  It uses stdlib only, and its `database/complaints.db` is gitignored. Not committed.
-- **In progress (branch `sprint-2`, 2026-10-29)**: `app/` — FastAPI app on the course MySQL DB
-  (`app/database/databaseManager.py` builds the engine from `app/secrets/.env.dev`; never read that
-  file). The user is converting `app/models/models.py` from dataclasses to SQLAlchemy 2.0 ORM models
-  **themselves** (guide, don't write, unless asked). `ComplaintStatusHistory` and `Employee` were
-  written by Claude on request; `Customer`, `Account`, `Complaint` are the user's and still have
-  errors (see Traps). `app/models/Enums.py` stays: `SqlEnum(..., values_callable=getValues)` wraps
-  those enums. `complaintRepositories.py` still uses raw `text()` SQL; next it moves to
-  `select(Model)` + `Session`. `app/tests/testModels.py` (unittest, 16 tests: per model load all rows, check an enum column's
-  type, reject a wrong enum value) — run from `app/` with `python -m unittest tests.testModels -v`
-  (venv active; `tests/` has no `__init__.py`, works as a namespace package). As of 2026-11-02:
-  all 16 pass (every `SqlEnum` column now passes its column name, e.g. `"account_type"`; `Complaint` now has
-  `channel` (`ComplaintChannel`) and `complaintText`). Not caught by tests: `Account.accountNumber` has
-  `ForeignKey("customer.account_number")`, a column that does not exist (it is not a FK at all).
-- **Exercise 3.1.2 service layer (started 2026-10-30)**: brief in `exercices/Exercise_3_1_2_Service_Layer.pdf`
-  (deliverables: ComplaintService using repositories, fake repositories injectable, tests on status and
-  creation rules, refactoring notes). Pattern agreed: repository and service are classes; the repository
-  takes a `Session` in `__init__`, the service takes the repository in `__init__` (dependency injection).
-  User warmed up with `CustomerRepository` (`app/repositories/customerRepositories.py`, works, verified on
-  CUS001) and is writing `CustomerService` themselves. `.vscode/settings.json` points VS Code at `.venv`
-  and adds `app` to `python.analysis.extraPaths` so imports resolve in the editor.
-  Folder reference for the user: `documentation/projectStructure.md` (plus a visual artifact linked there).
-  Later on 2026-10-30: `ComplaintRepository`/`ComplaintService` written by the user (category, status
-  flow via `allowedStatusTransition` in `Enums.py`, analyst). `canMoveTo` was removed from `Enums.py` on
-  purpose (the rule lives in `ComplaintService.isStatusAllowed`). Tests (unittest, not pytest; pytest is
-  not installed although the brief mentions a Pytest module): `tests/testRepositories.py` (real DB,
-  `setUp` opens a Session, `tearDown` rolls back; never commit there), `tests/testCustomerService.py`
-  and `tests/testComplaintService.py` (fake repositories with a `committed` flag, no DB). 31 pass;
-  DB verified unchanged after the run. `employeeService.py` is still a stub (imports a missing
-  `employeeRepository`) and has no tests. Still missing in ComplaintService: analyst must exist and be
-  an Analyst; write a `complaint_status_history` row on status change.
-  2026-11-02 (Claude, on request): `ComplaintStatusHistoryRepository` (get by id, list by complaint
-  ordered by `changedAt`, `addStatusHistory` via `session.add`, `commitChanges`) and
-  `ComplaintStatusHistoryService` (class renamed to PascalCase; `getComplaintStatusHistory`,
-  `getHistoryForComplaint`, `addComplaintStatusHistory`: `oldStatus=None` only allowed with `OPEN`,
-  otherwise checks `allowedStatusTransition`; `changedBy` required; commits). Smoke-tested with a fake
-  repo only at first. Later the same day it was wired in: `ComplaintService.__init__(complaintRepository,
-  complaintStatusHistoryService)` and `updateComplaintStatus(complaintId, newStatus, changedBy, comments=None)`
-  writes the history row after the status update. `tests/testComplaintService.py` got a fake history repo
-  and 2 history tests (49 tests pass in total). Verified on the real DB (CMP001 OPEN→IN_PROGRESS) inside an
-  outer transaction that was rolled back; DB unchanged. Both repos must get the **same Session** so the
-  status change and the history row commit together.
-  Also 2026-11-02 (Claude, on request): `CustomerRepository.addCustomer`, `ComplaintRepository.addComplaint`
-  (both `session.add`, no commit), new `repositories/employeeRepository.py` (`EmployeeRepository`: get by id,
-  get all, get by role, `addEmployee`, `commitChanges`) and `services/employeeService.py` filled in
-  (`getAllEmployees`, `getEmployee`, `getEmployeesByRole`, `addEmployee` rejects duplicate ids, `isAnalyst`;
-  the stub's `getAllComplaints`/`getComplaint` names were copy-paste and were renamed). Verified on the real
-  DB inside a rolled-back session: addCustomer/addEmployee/getters/service errors work, DB unchanged.
-  **`addComplaint` fails on the real DB** (see Traps); 31 existing tests still pass; no new unit tests yet.
-- **Exercise 3.2.2 customer API (2026-11-02, written by the user with guidance)**: `app/dependencies.py`
-  (`getSession` yields one Session per request; `getCustomerService`; add one `get...Service` per service,
-  FastAPI caches `getSession` per request so services share it), `app/schemas/customerSchemas.py`
-  (`CustomerResponse`, `CustomerEmailUpdate`, `CustomerCreateBody`), `app/api/customerRoutes.py`
-  (`GET /customers/{id}` 200/404, `POST /customers/` 201/400/422 with id `CUS###` generated in
-  `CustomerService.generateNewCustomerId` from `CustomerRepository.getLastCustomerId`, `PATCH
-  /customers/{id}/email` 200/404/422). Verified with `TestClient` + `dependency_overrides[getSession]` on a
-  rolled-back outer transaction: all 9 cases gave the expected codes, DB unchanged.
-  **POST routes written by Claude on request (2026-11-02, committed per file on `sprint-2`)**:
-  `POST /employees/` (`EmployeeService.createEmployee`, id `EMP###`; `addEmployee` in the service was
-  replaced by it), `POST /complaints/` (`ComplaintService.createComplaint`: id `CMP###`, status OPEN, writes
-  the first history row `None → OPEN` with `changedBy = assignedAnalystId`, so `assignedAnalystId` is
-  required in the body), `POST /complaintStatusHistory/` (goes through `updateComplaintStatus`, which now
-  returns the history row, so a history row never exists without the status changing; 404 unknown
-  complaint, 400 bad transition). Unknown customer/analyst/employee ids are caught as SQLAlchemy
-  `IntegrityError` in the route → 400. Schemas: `schemas/complaintSchemas.py`, `employeeSchemas.py`,
-  `complaintStatusHistorySchemas.py`. `dependencies.py` has all 4 `get...Service` functions.
-  `api/EmployeeRoute.py` renamed to `api/employeeRoutes.py` (prefix now `/employees`). Also
-  `PATCH /employees/{employeeId}/email` (`EmployeeRepository.updateEmployeeEmail`, `EmployeeService.editEmployeeEmail`,
-  schema `EmployeeEmailUpdate`), built like the customer one; verified 200/404/422 with rollback. 15 TestClient
-  cases verified with rollback; 53 unit tests pass (4 new `createComplaint` tests). `GET /complaints/` and
-  `GET /employees/` now list everything through the services. `getAllComplaints`/`getAllEmployees`
-  return `[]` on an empty table (REST: 200 with `[]`, not 404); no route uses `getConnection` anymore. Not done: GET
-  complaint, GET customer complaint history, PATCH status route (brief 3.2.2), "analyst must have the
-  Analyst role" rule (`EmployeeService.isAnalyst` exists but isn't called), employee service tests.
-  (The 400s above were replaced by the error catalog codes in 3.3.2, see next bullet.)
-- **Exercise 3.3.1 transactions: NOT done.** `ComplaintStatusHistoryService.addComplaintStatusHistory` still
-  commits by itself and nothing calls `session.rollback()` explicitly (the Session closing at the end of the
-  request discards unsaved work). Brief: `exercices/Exercise_3_3_1_Transactions.pdf`; `transaction_scenarios.md`
-  is not in the repo.
-- **Exercise 3.3.2 errors + logging (2026-11-02, Claude on request, not committed)**: inputs
-  `specs/error_catalog.md`, `specs/logging_requirements.md`.
-  - `app/errors.py`: `AppError(ValueError)` with class attributes `code`/`statusCode`; subclasses
-    `CustomerNotFoundError` 404, `ComplaintNotFoundError` 404, `EmployeeNotFoundError` 404 and
-    `StatusHistoryNotFoundError` 404 (last two not in the catalog), `InvalidStatusTransitionError` 409,
-    `InvalidInputError` → `VALIDATION_ERROR` 422. Services raise these instead of `ValueError`.
-  - `app/schemas/errorSchemas.py`: `ErrorResponse(code, message, correlationId)`, serialized as
-    `correlation_id` (`serialization_alias`, needs `model_dump(by_alias=True)`).
-  - `app/errorHandlers.py`: `errorResponse()` + handlers for `AppError`, Starlette `HTTPException`
-    (404 `NOT_FOUND`, 405, 503 `DEPENDENCY_UNAVAILABLE`), `RequestValidationError` (422, lists field names only),
-    `IntegrityError` (422), `OperationalError` (503 `DEPENDENCY_UNAVAILABLE`). Registered in `app/app.py`.
-  - `app/correlationMiddleware.py`: reads `X-Correlation-ID` (new uuid4 if missing or > 64 chars), times the
-    request, catches anything unhandled → 500 `INTERNAL_ERROR`, writes one log line per request, sets the
-    response header. `app/loggingConfig.py`: `JsonFormatter` + `setupLogging()` (logger `complaintApi`).
-  - Routes lost their `try/except ValueError`; only the two `except IntegrityError` blocks stay (clearer message).
-  - `app/tests/testErrors.py`: 15 TestClient tests (real services + fake repos, no DB) — 68 tests pass in total.
-  - `evidence/failure_matrix.csv` (12 scenarios) and `evidence/sample_logs.jsonl` were generated against the
-    real DB with each request in a rolled-back transaction (counts 30/30 before and after); generator script was
-    a throwaway in the session scratchpad, not in the repo. Checked: no narrative, `Traceback` or exception text.
-    Regenerated after the customer check below was added, so its "customer on complaint create" row shows 404.
-- **Exercises 3.4.1 unit + 3.4.2 integration tests (2026-11-02, Claude on request, not committed)**: pytest 9.2
-  installed into `.venv` (no requirements file for `app/` yet). `app/pytest.ini` (`pythonpath = .`,
-  `python_files = test*.py`, `--import-mode=importlib`). `app/tests/conftest.py`: `REVERSE_ORDER=1` reverses order.
-  - Behaviour change: `ComplaintService.__init__` now takes a 3rd argument `customerService`; `createComplaint` calls
-    `customerService.getCustomer` → `CustomerNotFoundError` (404) before inserting. `dependencies.py`,
-    `tests/testComplaintService.py` and `tests/testErrors.py` updated.
-  - `app/tests/unit/` (77 tests): `conftest.py` has the fake repos + domain/service fixtures; files
-    `testComplaintStatusRules.py` (all 16 status pairs parametrized), `testComplaintCreation.py`, `testCustomerRules.py`,
-    `testEmployeeRules.py`, `testErrorCatalog.py`.
-  - `app/tests/integration/` (36 tests, real MySQL): `conftest.py` fixture `dbSession` = outer transaction +
-    `create_savepoint` Session + seed `CUS900`/`EMP900`/`CMP900` OPEN/`CMP901` CLOSED, rolled back after each test;
-    `client`, `clientWithDatabaseDown`, `readDb`. Guide: `app/tests/integration/test_setup.md`.
-  - Evidence: `evidence/unit_test_plan.md`, `unit_test_report.txt`, `untested_risks.md`, `integration_test_report.txt`.
-    Whole suite 183 passed twice + reversed; DB counts identical before/after (customer 11, employee 10, complaint 30,
-    history 30). **Escalation indicators not done**: no such logic exists and `testing_requirements.md` /
-    `integration_test_requirements.md` were never provided.
-  - The evidence files still describe the earlier 183-test suite, before the change below.
-- **No copied fake repositories (2026-11-05, Claude on request, not committed)**: the user does not want test classes
-  that copy repository methods. Every service test now creates the real repository class on MySQL with made-up data.
-  `tests/fakeData.py` owns `startTestTransaction`, `endTestTransaction` and `addFakeData` (`CUS900`, `EMP900`, `CMP900`
-  OPEN, `CMP901` IN_PROGRESS, `CMP902` UNDER_REVIEW, `CMP903` CLOSED; next new ids are `CUS901`, `EMP901`, `CMP904`).
-  Each test rolls back. "Was it saved?" = rollback, then read (`readSaved` fixture in `tests/unit/conftest.py`,
-  `readSavedComplaint`/`readSavedEmail` in the older files), replacing the `committed` flags. Converted: `tests/unit/`,
-  `testComplaintService.py`, `testCustomerService.py`, `testErrors.py` (now overrides only `getSession`). Forced cases
-  replace one method on a real instance, e.g. `repo.getComplaints = lambda: []`. `BrokenCustomerService` in `testErrors.py`
-  stays: it is a crash stand-in for the service, not a repository copy. Removed `testFirstComplaintInAnEmptyTableIsCmp001`:
-  it needs a truly empty table and `CMP001` already exists; `generateNewComplaintId(None)` is still tested.
-  Verified: 182 passed, also reversed; DB counts unchanged. With every `commitChanges` disabled, 14 tests fail; with
-  `ComplaintRepository.updateStatus` renamed, 9 fail; with MySQL down, 112 skip (6 `testErrorCatalog` tests still run).
-  **Open with the coach**: 3.4.1's Definition of Done says "Repository mocked/faked" and step 2 says "fake repository
-  fixtures"; 3.1.2 says "Allow fake/test repositories". The user reads "fake" as fake data in a real repository instance,
-  but `tests/unit` now hits MySQL, so it may not meet that wording. `evidence/unit_test_plan.md` and
-  `unit_test_report.txt` still describe the old fakes and must be regenerated before resubmitting.
-- **Git (2026-11-09)**: everything above is committed on `sprint-2` and pushed; PR #3 (`sprint-2` → `main`, a full
-  catch-up since the start of Sprint 1) was merged on 2026-11-09 with a merge commit, so a later PR `sprint-2` → `main`
-  shows only the new commits. The RAG work is committed on `sprint-2` too (user's choice: RAG is part of Sprint 2),
-  local only until pushed. The GitHub repo was renamed to `Banking-complaint`;
-  local `origin` may still use the old `exercise_1_3_1_and_2` URL (GitHub redirects). `.vscode/` stays uncommitted.
-- **RAG pipeline in the app (2026-11-09, Claude on request, committed on `sprint-2`, works end to end)**:
-  `app/RAG/app_modular_rag.py` is a copy of the user's working `Sprint 2/RAG-Test/app_modular_rag.py` (that project's
-  `HANDOFF.md` explains every stage). Kept as one file and in snake_case **on purpose** (user: "copy as is now"; modules
-  and camelCase come later). Every change is tagged `# App:`. Changes: reads the `.docx` policies instead of the
-  Microsoft PDF (`PyDocxChunker` replaces `PyPdfChunker`/`LCPdfChunker`; only manifest rows with status `Approved`, so
-  `KB-001-OLD` is skipped; paragraphs and tables read in order, table rows as `cell | cell`; each policy split on its
-  own), `Chunk` has `source_id`/`title` (stored as Chroma metadata, shown in the context and sources), chunk ids hash
-  `source_id + text`, policy prompt and test questions, paths relative to the file, collections `policies_py`/`policies_lc`.
-  App-wide Chroma: `app/database/chromaManager.py` (`getChromaClient`, store in `app/database/chromaStore/`, gitignored;
-  chunk cache `app/RAG/chunks/`, gitignored). Store is built fresh on the first real run.
-  Tests: `app/tests/rag/testPolicyReading.py` (4 tests, no model, run in the normal suite, pass) and
-  `testRagPipeline.py` (9 tests, `pytest.mark.rag`, real models + real Ollama, check each stage returns something, not
-  answer quality); no fake Ollama (user's choice). **Verified 2026-11-09 with the real models (user approved the run)**:
-  `pytest -m rag` 9 passed in 1 min 44 s (first run: 78 chunks, all embedded into the fresh store); funnel
-  78 → 30 → 12 → 8 → 5; Python generator 17 s, LangChain generator 56 s. CLI question "Who must approve a compensation
-  payment of CAD 1,000.01?" answered "supervisor approval [1]" citing BUL-2026-01 (correct), 31 s. Normal suite: 186
-  pass + 9 deselected; pyright 0 errors on the 5 new files. After that run the token splitter was moved to load once
-  (see Traps); chunks rebuilt with the fix are identical to the cached 78, but `pytest -m rag` was not rerun.
-  Packages added to `.venv` (no `requirements.txt` for `app/` yet): chromadb 1.5.9, ollama 0.6.3, torch 2.15.0,
-  transformers 5.22.1, sentence-transformers 6.2.0, rank-bm25 0.2.2, langchain-core/-community/-chroma/-ollama/
-  -text-splitters (same versions as RAG-Test), python-docx 1.2.0, pypdf (now unused); no existing package changed.
-- **Not started**: feature-001 code, SQL schema, seed data, query pack, Python setup
-  utility, SQL/RAG decision matrix, evaluation set.
-- Constitution + spec committed in `9274eea` on branch `user-stories-backlog`; plan artifacts
-  are not yet committed.
+**Git**: branch `sprint-2`, **27 local commits not pushed** (RAG route, OpenAI provider, `.env.example`, the RAG
+module split as 5 commits on 2026-11-17: `7e5a7c2` pure move … `edf1336` Chroma cleanup).
+PR #3 (`sprint-2` → `main`) was merged 2026-11-09. PR #1 (Week 1 spec, `exercise_1.3.1-deliverables`) is still
+open. GitHub repo is `Banking-complaint` (local `origin` may use the old name; GitHub redirects).
+**Uncommitted**: CI (`.github/`, `app/requirements.txt`, `app/tests/seedCiDatabase.py`,
+`app/tests/rag/testRagWithoutKey.py`), `specs/agent/`,
+`app/tests/rag/testRetrieval.py` + `test_case.md`, `app/tests/test_case.py` (empty), `.gitignore`, this file.
+Also uncommitted: all of the Week 5 tools (5.2.1) and the agent (5.2.2, 2026-11-19), see the agent bullets below.
+`.vscode/` is never committed.
+
+**FastAPI app (`app/`) — works.** Course MySQL DB. Layers: routes → services → repositories → SQLAlchemy 2.0
+models. Mapped tables: `customer`, `account`, `complaint`, `complaint_status_history`, `employee`.
+Routes: customers (GET, POST, PATCH email), employees (GET list, POST, PATCH email), complaints (GET list, POST),
+`POST /complaintStatusHistory/` (status change + history row), health, RAG (below). Error catalog
+(`errors.py`, `errorHandlers.py`), JSON logs with correlation ids (`correlationMiddleware.py`, `loggingConfig.py`).
+**Tests: `pytest` → 335 passed, 0 skipped, 39 deselected (32 `rag` + 7 `agent`)**, last run 2026-11-19.
+Not done: Exercise 3.3.1 transactions (`ComplaintStatusHistoryService` still commits by itself), GET one complaint,
+customer complaint history, PATCH status route, "analyst must have the Analyst role" (`EmployeeService.isAnalyst`
+exists, unused), escalation indicators.
+
+**Course DB has 16 tables, the app maps 13** (2026-11-17 added `service_request`, `transactions`, `fee`,
+`policy_document`, `policy_section`, plus `complaint.account_id`, `account.current_balance`/`opened_date`; checked
+against MySQL: every column mapped, types match). 2026-11-19 added `investigation`, `recommendation`, `audit_log`. Not mapped yet:
+`review_request`, `review_decision`, `customer_response`.
+
+**RAG (`app/RAG/`) — works, provider OpenAI.** Policies: the `.docx` files in `policies/` (approved rows of
+`knowledge_base_manifest.csv`, 78 chunks). Funnel BM25 → bi-encoder (Chroma) → cross-encoder → 5 context chunks →
+LLM (late interaction is off for OpenAI). HTTP: `POST /rag/questions` (202 + `jobId`), `GET /rag/questions/{jobId}`,
+`POST /rag/answers` (waits). Jobs live in memory in the shared `RagService`, not in the DB.
+**Split into 13 modules on 2026-11-16, reviewed by the user and committed 2026-11-17.** After the split, verified:
+every module imports alone, the normal suite (202 passed, same as before), the new Chroma helpers on a throwaway
+store. **Not verified after the split: `pytest -m rag` and `python -m RAG.pipeline`** (they call OpenAI, need the
+user's OK). Last real run with models was 2026-11-09 (all passed). `testRetrieval.py` (19 cases from `test_case.md`,
+writes a report to `tests/rag/results/`) has never run against OpenAI.
+
+**CI — written, never run on GitHub.** `tests.yml` (MySQL 9.6 service, Python 3.13, CPU torch, seed script,
+`pytest -rs`), `pullRequestChecks.yml` (calls it on PRs to `main`), `ciFailureIssue.yml` (opens an issue on
+failure, only works once on `main`). Verified locally 2026-11-15 on py3.13 + a throwaway MySQL: 202 passed, 0 skipped.
+
+**Week 5 agent — started.**
+- `exercices/5_/week5Guide.md`: plain-words guide to the 10 briefs (the briefs share one template).
+- `specs/agent/agent_spec.md` (5.1.1, user's first draft) and `specs/agent/tool_catalogue.md` (5.1.2, user's).
+  Feedback given on the spec: "Produces: investigation" contradicts "Never creates investigation"; recommendation
+  needs detail (draft, labelled, facts/policy/generated kept apart); missing reads (customer/account masked,
+  transactions); missing "never" rules (unmasked data, status changes, other complaints, inventing facts);
+  missing input, failure behaviour and open questions sections. `plan.md` and `tasks.md` (also 5.1.1) not written.
+- **Tool schemas (5.1.2)**: models in `app/schemas/toolSchemas.py`, the tool list in `app/agent/toolRegistry.py`
+  (`ToolDefinition` + `ToolRegistry`: get/has/names/all/readOnlyTools/toJson/writeJson; duplicate names refused), which generates
+  `specs/agent/tool_schemas.json` (`python -m agent.toolRegistry` from `app/`). 10 read-only tools, `ToolError`,
+  and `RecommendationDraft` (the agent's output, not a tool). `tool_error_matrix.csv` not written yet.
+- **Lookup tools (5.2.1), built 2026-11-17, layered 2026-11-18**: `app/agent/tools.py`, class
+  `LookupTools(toolService)`, one method per tool + `callTool(name, arguments)` (validates arguments, runs the tool,
+  turns every failure into a `ToolError` with a next step from `NEXT_STEPS`). Layers: `tools.py` → `ToolService`
+  (`services/toolService.py`, the allow-list, finds everything through the complaint id) → entity services
+  (`accountService`, `serviceRequestService`, `transactionService`, `feeService`, `policyService`, plus the existing
+  ones; `ComplaintService.getLinkedAccountId`, `CustomerService.getCustomerWithoutContactDetails`) → read-only
+  repositories. Built in one place: `dependencies.buildLookupTools(session, policyFunnel=None)`; the agent's session
+  is `dependencies.getToolSession()` on `databaseManager.agentEngine` (`AGENT_DB_USER`/`AGENT_DB_PWD`).
+  Tests: `tests/agent/testTools.py` (32, normal run; searchPolicies there uses the real BM25 + cross-encoder),
+  `tests/agent/testToolBoundaries.py` (fails if `tools.py` imports repositories/database/models or a service other
+  than ToolService), `tests/agent/testAgentDatabaseAccess.py` (30, what MySQL allows the agent account; skipped
+  without `AGENT_DB_USER`), `tests/rag/testSearchPoliciesTool.py` (rag marker, **never run yet**).
+  An earlier LangGraph-style graph draft was deleted on 2026-11-17.
+- **Investigation agent (5.2.2), built 2026-11-19. Local run on CMP001 works end to end
+  (2026-11-19 13:07, ~65 s, 6 model calls, 11.8k tokens, saved and rolled back). ** Seen in the draft: skipped `getTransactions` on a fee dispute, names the customer in
+  the text (allowed, not contact details), confidence 80 for a fairly vague draft.
+  CMP031 (no account) local run 2026-11-19 19:21: done, handled NO_ACCOUNT_LINKED and continued. Problems in the
+  draft: "manual identity resolution next action" is NOT in the cited chunk or the complaint (close to KB-001 chunk
+  `6036cb790237`, which may or may not have been returned: the trace keeps only 200 chars of output, so the
+  returned chunkIds can't be checked); "no account linked" missing from factsUsed; factsUsed lists a policy (KB-003)
+  as a fact; confidence 70. Fixed 2026-11-19: `TraceStep.chunkIds` (chunks each search returned) + prompt rules
+  (tool errors are facts, no policy in factsUsed, every sentence needs a fact or citation, confidence < 50 when a
+  key fact is missing). Rerun 19:58 (qwen3 4B): fixed = "no account" in text and factsUsed, no policy in factsUsed;
+  the trace shows `6036cb790237` (KB-001) WAS returned, so "identity information" came from it, not invented.
+  Still wrong: cites `ea777550bd60` for that KB-001 claim (wrong chunk), and KB-001 is about a customer with no id
+  while CUS011 is known; confidence still 70; customer/complaint facts used but not in factsUsed; the search
+  question is the prompt's example word for word ("overdraft fee reversal rules") in every run, even for a plane
+  ticket. Example question removed from the prompt 2026-11-19 (step 3 now says: write it from THIS complaint).
+  Rerun 20:09: question "How to resolve overcharged fees for plane tickets", top chunk `de93e3adde38` (KB-003,
+  includes the FEE-02 "missing amount" case, a good match). Every claim checked against the DB and the chunk: all
+  supported, citation correct, priority/status right, 5 model calls (skipped getFees after NO_ACCOUNT_LINKED).
+  Still off: confidence 60 (prompt says < 50 with a key fact missing); suggests "retrieve fee records" without
+  saying the account must be linked first. Confidence cap added 2026-11-19: `InvestigationAgent.capConfidence`,
+  settings `MISSING_FACT_ERRORS` / `MISSING_FACT_CONFIDENCE_CAP` (49) in `agentConfig.py`; the trace's submit step
+  says "Confidence capped from X to 49 (NO_ACCOUNT_LINKED)". Rerun 20:15: same draft (temperature 0), 60 → 49.
+  **First OpenAI run, CMP031, 2026-11-19 20:18**: done in 22 s, 4 model calls (asked several tools at once),
+  7.9k in / 371 out tokens, **$0.00098** counted. Clearly better than qwen3: specific search question (maxResults 5),
+  every sentence attributed, all claims checked against the complaint and `de93e3adde38`, no customer name,
+  confidence 38 on its own (cap not needed), needsHumanApproval false (defensible: no money action).
+  Quirk: cites facts as `[CMP031]` in the text, the same brackets as chunk citations; decide whether to forbid it.
+  `POST /agent/investigations` `{complaintId, analystId, provider: "openai"|"local"}` → 202 + `jobId` (checks the
+  complaint exists and the employee is an Analyst first: 404 / 422 `NOT_AN_ANALYST`, 429 `AGENT_BUDGET_EXCEEDED`);
+  `GET /agent/investigations/{jobId}` → status queued/running/done/failed, `run` (trace, model calls, tokens),
+  `result` (recommendationId, investigationId, draft, recommendationText = the saved text).
+  **`POST /agent/recommendations`** (added 2026-11-19 on the user's request, like `/rag/answers`): same body, waits
+  up to `WAIT_SECONDS` (300) and answers 200 with the finished job (done: draft + saved text; failed: error);
+  still queued/running after that → same job, keep polling with GET. Same queue as the 202 route. Files: `agent/agentConfig.py` (models + cost limits),
+  `agent/investigationAgent.py` (system prompt, loop, guardrails, trace), `agent/usageBudget.py` (daily OpenAI
+  tokens in gitignored `agent/openaiUsage.json`), `services/agentService.py` (jobs, one worker thread, like
+  RagService), `services/recommendationService.py` (saves the draft), `repositories/investigationRepository.py`,
+  `repositories/recommendationRepository.py`, `schemas/agentSchemas.py`, `api/agentRoutes.py`.
+  Loop: LangChain `ChatOpenAI` (gpt-6-luna) / `ChatOllama` (qwen3-nothink) + `bind_tools`, our own while-loop
+  (no langgraph). The model ends with a pseudo-tool `submitRecommendation` (`AgentAnswer` schema); the code adds
+  complaintId + label to make the `RecommendationDraft`. Checked in code, not only in the prompt: other complaint
+  ids → `NOT_ALLOWED`; cited chunkIds must come from this run's `searchPolicies` (`UNKNOWN_CITATION`); a ToolError
+  whose `nextStep` starts with "Stop" ends the run (job failed, nothing saved).
+  Saving: reuses the analyst's open investigation (`completed_at` NULL) on the complaint or opens `INVnnn`, adds
+  `RECnnn`, one commit. `recommendation_text` = labelled sections (draft label, recommendation, facts used, policy
+  cited, needs approval); `confidence_score` = the model's 0–100 estimate.
+  **Trace in the DB (user's choice 2026-11-19: audit_log, failed runs too)**: success → one `audit_log` row
+  (`RECOMMENDATION`/RECnnn, `AGENT_RUN`, performed_by = launching analyst, details = run JSON with the trace) in the
+  SAME commit as the investigation + recommendation; failure → `COMPLAINT`/CMPnnn, `AGENT_RUN_FAILED`, own commit,
+  a failure to save it is only logged. `job.auditId` / response `auditId` point to the row. Details over 60,000
+  chars lose their last trace steps (`traceCut: true`). Rejected: a new `agent_run` table (schema change).
+  **Real data written 2026-11-19**: my API run INV011/REC011/audit 41 (CMP031); the user's own runs
+  REC012/REC013 (CMP029, EMP007, OpenAI, both under INV012: the open investigation was reused), audit 45/46.
+  Tests (no model): `testRecommendationService.py`, `testInvestigationAgent.py`, `testAgentRoutes.py`.
+  Evaluation (marker `agent`): cases in `tests/agent/agent_recommendation_test_case.md` (AGT-01 CMP001 → KB-003,
+  AGT-02 CMP014 → KB-004, AGT-03 CMP009 fraud → KB-002), run by `testAgentRecommendations.py`
+  (`AGENT_TEST_PROVIDER=local|openai`), report in `tests/agent/results/<dd_mm_yy>/`. Local 2026-11-19: 2/3; AGT-03
+  failed (KB-002 returned at rank 3 but cited a KB-010 casebook chunk about a duplicate charge; CMP009 not in
+  factsUsed; treated the unrelated FEE009 as relevant; confidence 75). **OpenAI 2026-11-19 21:16: 3/3**, 45 s,
+  $0.0035 for the 3; expected doc at rank 1/1/2, all cited; every quoted fact checked against the DB (TXN001,
+  TXN009, SR002, SR009, channels): correct. AGT-03 cited KB-002 `bc61f7cad85e`, said "refer to fraud specialist,
+  do not promise reimbursement", did 2 searches. Conclusion so far: gpt-6-luna is the provider to use; qwen3 4B is
+  a free fallback that needs the code checks and still misses.
+  With the model (marker `agent`, ask first): `testAgentWithModel.py`, writes `tests/agent/results/agent_traces.json`.
+- **Agent MySQL account**: created by the user 2026-11-18. Grants are in `app/database/agentAccess.sql`
+  (placeholders `{agentUser}`/`{agentHost}`/`{database}`, **the user runs it themselves** as admin; don't commit it
+  filled in). SELECT on 8 tables + `customer` without `email`/`phone_number`; nothing else. Grants applied by 2026-11-19
+  (`testAgentDatabaseAccess.py` passes). The file is `app/database/queries/agentAccess.sql`.
+- Missing inputs (ask the coach): mock system contract template, mock systems, role policy matrix, agent evaluation
+  set, the "tagged Week 4 release" (no git tags exist), and whether the briefs' `src/…`/`test_*.py` paths apply.
+
+**Other work in the repo**
+- `specs/001-complaint-investigation-assistant/` + `.specify/memory/constitution.md`: the Week 1 paper design
+  (spec, plan, data model, tasks T001–T100). Use it for **rules** (roles, masking, audit, approvals). Its stack
+  (SQLite, FTS5, no embeddings) and tasks were never built; the real app follows the weekly briefs instead.
+- `evidence/`: 3.3.2 and 3.4.x evidence. `unit_test_plan.md` and `unit_test_report.txt` are **stale** (they describe
+  the old fake repositories) and must be regenerated before resubmitting.
+- `deliverables/complaint_analysis/`: Exercise 2.4.1, done but not committed; the user is redoing it themselves in
+  `complaint_analysis_2.py`. Explained in `docs/exercise-2-4-1-explained.md`.
+- `docs/sql-study-guide.md`: study notes, queries never run against a DB.
+- `layered-architecture-demo/`: a teaching app, not a deliverable (stdlib only, `python3 main.py web`).
 
 ## 3. How to run it
 
-Exercise 2.4.1 analysis (system Python 3.14 has no SQLAlchemy; use the repo venv):
+`documentation/CHEATSHEET.md` (moved there by the user; `documentation/` is gitignored) is the user's presentation
+cheatsheet: commands, demo inputs, settings, and how to run the agent locally from the terminal (section 5).
+Keep it in sync when routes, settings or test counts change.
 
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r deliverables/complaint_analysis/requirements.txt
-cd deliverables/complaint_analysis
-../../.venv/bin/python complaint_analysis.py [CSV_FILE] [OUT_DIR]   # defaults data/complaints.csv, output
-```
-
-FastAPI app (`app/`, needs `app/secrets/.env.dev` with `DB_USER`/`DB_HOST`/`DB_PORT`/`DB_NAME`):
+Needs `app/secrets/.env.dev` (variable names in `app/secrets/.env.example`: `DB_*`, `OPENAI_API_KEY`). Never read it.
 
 ```bash
 cd app
-../.venv/bin/uvicorn app:app --reload        # add --no-access-log to keep only the json log lines
-../.venv/bin/python -m pytest                       # everything except RAG (186): unit, integration, older unittest files, policy reading
-../.venv/bin/python -m pytest -m rag                # RAG pipeline (9): real models + Ollama running, slow, ASK the user before running
-../.venv/bin/python -m RAG.app_modular_rag "question"   # ask the RAG one question (no question = check_generate, 6 LLM calls)
-# RAG over HTTP (server running): start a job, then ask for it until status is done
+../.venv/bin/uvicorn app:app --reload               # add --no-access-log to keep only the JSON log lines
+../.venv/bin/python -m pytest                       # normal suite (202), no models; DB tests SKIP if MySQL is down
+../.venv/bin/python -m pytest -m rag                # RAG with real models + OpenAI: ASK the user first
+../.venv/bin/python -m pytest -m rag tests/rag/testRetrieval.py -s   # retrieval report (OpenAI, ask first)
+../.venv/bin/python -m pytest -m agent tests/agent/testAgentWithModel.py -k "local and CMP001"   # real agent run: ASK first
+../.venv/bin/python -m RAG.pipeline "question"      # one question (no question = check_generate, 6 LLM calls)
+../.venv/bin/python -m RAG.checks                   # manual stage checks (pick one at the bottom of checks.py)
 curl -s -X POST localhost:8000/rag/questions -H 'Content-Type: application/json' -d '{"question": "Who must approve CAD 1,000.01?"}'
 curl -s localhost:8000/rag/questions/<jobId>
-../.venv/bin/python -m pytest tests/unit            # needs the course DB; skipped (not failed) if unreachable, except testErrorCatalog
-../.venv/bin/python -m pytest tests/integration     # needs the course DB; skipped (not failed) if unreachable
+curl -s -X POST localhost:8000/agent/investigations -H 'Content-Type: application/json' -d '{"complaintId": "CMP001", "analystId": "EMP001", "provider": "local"}'
+curl -s localhost:8000/agent/investigations/<jobId>
 ```
 
-Exit code 1 + `ERROR:` line on bad input; skipped rows print `WARNING:` and exit 0. Paths are
-relative to the current directory, so run it from `deliverables/complaint_analysis/`. Feature 001 itself has nothing runnable yet. Spec Kit workflow commands (Claude Code slash commands):
-`/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
-The active feature directory is recorded in `.specify/feature.json`.
+Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python complaint_analysis.py [CSV] [OUT_DIR]`.
 
 ## 4. Architecture and conventions
 
-- `Requirements documents/` — the authoritative brief, domain guide and Sprint 1 Definition of
-  Done. Read these first.
-- `Prev User specs/` — the team's earlier hand-written work (specs.md, US-001/US-002 backlog,
-  an old tasks.md). Reference only; superseded by `specs/001-…`.
-- `specs/NNN-short-name/` — one directory per feature (sequential numbering).
-- Complaint IDs: `CMP-YYYY-NNNNN`. Categories, urgency rules, roles and entities are fixed in the
-  constitution's "Domain & Technical Constraints" section.
+- **Working with this user**: they write most code themselves. Explain and guide; write code or install packages
+  only when asked. Course code should look like a plain first draft. Explain simply (problem first, example).
+- **Naming**: camelCase for files, variables and functions (test files `testX.py`). Exception: `app/RAG/` is still
+  snake_case inside the files until its rename step.
+- **App layers**: `api/*Routes.py` → `services/*Service.py` → `repositories/*Repository.py` → `models/models.py`.
+  Repositories take a `Session` in `__init__`, services take repositories (dependency injection, wired in
+  `dependencies.py`). One Session per request, shared by every service in it (so a status change and its history
+  row commit together). Repositories use ORM queries only, no raw SQL. Services raise `AppError` subclasses from
+  `errors.py`; the global handlers turn them into catalog codes.
+- **Agent tools are an interface layer, like routes**: `agent/tools.py` → `ToolService` only (enforced by
+  `testToolBoundaries.py`). `ToolService` only passes calls on; rules live in the entity services. The agent reads
+  through its own MySQL account (`agentEngine`), so MySQL refuses writes and personal columns even if code goes wrong.
+  Behaviour tests still use the normal test session: a second connection can't see the rolled-back fake data.
+- **Models**: attributes camelCase, columns snake_case via `mapped_column("snake_name", ...)`. Enum columns are
+  `SqlEnum(X, values_callable=getValues, native_enum=False, length=N)` (the DB stores plain VARCHAR values).
+- **Tests**: no copied fake repository classes. Tests use the real repositories on MySQL with made-up rows
+  (`tests/fakeData.py`: `CUS900`, `EMP900`, `CMP900`–`CMP903`) inside a transaction that is rolled back. Forced
+  failures replace one method on a real instance. `tests/unit/`, `tests/integration/`, `tests/rag/`.
+- **RAG layout**: imports only go downward:
+  `config` ← `ragTypes` ← `providers` / `chromaStore` ← stages (`policyChunker`, `bm25`, `biEncoder`,
+  `lateInteraction`, `crossEncoder`, `contextBuilder`, `generators`) ← `pipeline` ← `checks`, `services/ragService.py`,
+  tests. Stages never import each other; only `pipeline.py` knows the order. `PROVIDER` is in `config.py`.
+  Lines changed from the original RAG-Test copy are tagged `# App:`.
+- **RagService** is one shared instance (`dependencies.ragService`), unlike the per-request services: it holds the
+  jobs and the loaded models. One worker thread = a queue of one question at a time.
+- **Specs**: `Requirements documents/` is the authority. `specs/` holds the feature design, error catalog
+  (`specs/error_catalog.md`), logging rules (`specs/logging_requirements.md`) and `specs/agent/`.
 
 ## 5. Decisions already made
 
-- **Customer-facing online intake (US-002.1–3, ticket ID issuance) is a separate feature**, not
-  part of 001. 001 starts from complaints already captured with an ID.
-- **Phone transcription is deferred** to a later sprint; phone complaints are handled only if a
-  written record/transcript exists.
-- **Spec is technology-agnostic**: "SQL tool"/"RAG tool" from the old specs were rewritten as
-  "approved structured records"/"approved policy documents"; technique choice belongs in the plan
-  (Constitution Principle V says SQL for exact facts, RAG for policy).
-- **"Out of scope on 2/100 claims"** applies only to irrelevant-data retrieval (SC-005);
-  unauthorized access and self-approval are zero tolerance (SC-006).
-- **No autonomous agent** for 001: the flow is fixed, so a code-controlled state machine is used
-  (research R6). **SQLite FTS5/BM25** instead of embeddings for policy retrieval (R3).
-  **`LLM_PROVIDER=fake`** must keep everything runnable offline and in tests.
-- **Old tasks.md discarded** — it will be regenerated from the new spec.
-- Urgency thresholds are project rules from the domain guide, not real bank policy.
-- **2.4.1 row policy**: rows missing complaint_id/customer_id/category/status/created_date, with a
-  non-ISO `created_date`, or a duplicate id are skipped (excluded everywhere). CLOSED rows without
-  a `resolved_date` (or resolved before created) are kept but left out of resolution days. % uses
-  rows used as the denominator.
-- **2.4.1 style**: the user rejected an earlier, larger version (logging, dataclasses, built-in
-  test runner, CLI flags) as "too AI-generated". Keep the script short and plain, no comments.
+- **RAG provider OpenAI** (`text-embedding-3-small`, `gpt-6-luna`, `reasoning_effort="none"`, no temperature):
+  the local Ollama stack froze the 8 GB Mac. Each provider has its own Chroma collections (1536 vs 768 numbers).
+  The local provider still works (`PROVIDER = "local"`).
+- **RAG route**: polling (not streaming), models load on the first question (not at startup), extra questions wait
+  in a queue (not 409). The question is never logged (no complaint narrative in logs).
+- **RAG split**: no re-export file for the old `app_modular_rag.py`; importers name the real module. Chroma opening
+  and the "missing chunks" check live in `chromaStore.py`; `index` stays on the bi-encoder classes.
+- **Tests**: no copied fake repositories (see section 4). No fake Ollama/LLM either: model tests use the real thing,
+  behind the `rag` marker, run only with the user's OK. Open with the coach: 3.1.2/3.4.1 say "fake repositories".
+- **CI**: no OpenAI key in CI (the `rag` marker stays deselected), Python 3.13, no deployment.
+- **Agent (agreed in discussion, 2026-11-16/17)**: all agent tools are read-only. The agent returns a draft
+  recommendation; the workflow saves it as a `recommendation` row linked to the analyst's `investigation`
+  (`investigation.analyst_id` is NOT NULL, so investigations belong to a human). The agent never reads or writes
+  `audit_log`; the tool layer writes audit rows about it. Service requests: read only those of the complaint's
+  customer. Open questions: `audit_log.performed_by` must be an employee id (suggested: a system employee row for the
+  agent, with the launching analyst in `details`); what goes in `recommendation.confidence_score`.
+- **Agent build (user's answers, 2026-11-19)**: LangChain chat models + own loop (rejected: langgraph = new
+  dependency; raw SDKs = two adapters). Provider per request, default `DEFAULT_PROVIDER = "openai"`. Endpoint takes
+  analystId; the workflow (not the agent) reuses/opens the investigation (rejected: require an existing one; take
+  investigationId). No schema change: labelled text + 0–100 confidence (rejected: JSON in the column; ALTER TABLE).
+  202 + polling (rejected: waiting POST). `RecommendationDraft.confidenceScore` moved from 0–1 to 0–100.
+  Citations are by `chunkId` (`PolicyChunk.number` restarts at 1 on every search, so it can't be cited).
+- **Cost guardrails (user asked for strong limits)**, all in `agent/agentConfig.py`, checked BEFORE each model call
+  with the worst case (estimated input at 3 chars/token + `MAX_OUTPUT_TOKENS`): 10 model calls, 1,500 output tokens
+  a call, 4,000 chars per tool output, 60,000 tokens a run, **$0.10 of OpenAI a day** (`DAILY_OPENAI_BUDGET_USD`,
+  persisted in `agent/openaiUsage.json`, survives restarts; a broken file counts as used up), 5 queued jobs, 60 s
+  timeout, 1 retry. Prices per 1M tokens in `OPENAI_PRICES_PER_MILLION` (user's pricing table, 2026-11-19:
+  gpt-6-luna $0.10 in / $0.50 out / $0.01 cached); an unpriced model is refused. Cached input is counted at the full
+  price (over-counts, on purpose). Estimated: ~$0.004 a typical run, $0.012 max a run (45k in + 15k out).
+  POST refuses an OpenAI run when today's remainder is below that max. Each job shows `run.costUsd`.
+  Not counted: the embedding call of each `searchPolicies` (text-embedding-3-small, not in the price table).
+- **Feature 001 rules still in force**: customer-facing intake is a separate feature; phone complaints only with a
+  written transcript; unauthorized access and self-approval are zero tolerance; urgency thresholds are project
+  rules, not real bank policy.
+- **2.4.1**: rows missing key fields, with a non-ISO date or a duplicate id are skipped; keep the script short and
+  plain (the user rejected a polished version as "too AI-generated").
 
 ## 6. Next steps
 
-**RAG (current work, in this order):**
-1. Done: `pytest -m rag` passes (see section 2).
-2. Done and committed on `sprint-2` (2026-11-09, not pushed): the RAG route, a polling job API. Files:
-   `api/ragRoutes.py` (`POST /rag/questions` → 202 `{jobId, status: "loading", question}`; `GET /rag/questions/{jobId}`
-   → `loading` / `done` with `result` / `failed` with `error`), `schemas/ragSchemas.py`, `services/ragService.py`
-   (`RagService`: jobs in a dict in memory, a `ThreadPoolExecutor(max_workers=1)` as the queue, the funnel built by the
-   first job, `modelSeconds` = generation only, `totalSeconds` = whole job incl. model loading on the first one,
-   `PyGenerator`, sources = the 5 context chunks with `number`/`sourceId`/`title`/`preview` (first 100 chars)),
-   `errors.RagJobNotFoundError` (404 `RAG_JOB_NOT_FOUND`, not in the catalog), `dependencies.ragService` (one instance
-   for the app) + `getRagService`, router in `app.py`. User's choices: polling (not streaming), load on first question
-   (not at startup), queue (not 409), both timings. Tests: `tests/rag/testRagRoutes.py` (4: 422s, 404) and
-   `testRagService.py` (2: unknown job, `failed` path by replacing `answerQuestion` on a real instance) run in the normal
-   suite: 192 pass + 10 deselected. `testRagRoutesWithModel.py` (rag marker, 2 questions through the queue, reuses the
-   session `funnel`). **Verified 2026-11-09 with the real models (user approved): `pytest -m rag` 10 passed in 2 min
-   27 s**; the route test took 73 s for 2 queued questions, the 2nd job was `loading` while the 1st ran, both ended
-   `done`. pyright: 0 errors in the new files. **Checked and closed:** in that run the first `POST /rag/questions`
-   took 12.3 s to return its 202. Not reproduced in 4 more tries (50 ms, 450 ms, 453 ms, 1 ms), including with qwen
-   warm and ~11 GB swap in use. A heartbeat thread (wakes every 10 ms) never stalled while the funnel ran in the worker,
-   so the job doesn't hold the GIL against requests. That run was slow overall (147 s vs 48–64 s for the same tests
-   later), so it was a machine-wide memory stall, not the code. No code change. ~0.45 s on a fresh client's first
-   request is normal.
-2b. **OpenAI provider (2026-11-09, Claude on request, committed on `sprint-2`, not pushed, works against OpenAI).** Whole suite with `pytest -m "rag or not rag"`: 208 passed, 1 skipped (late interaction), 25 s. Verified with the
-   user's key in `app/secrets/.env.dev`: `pytest -m rag` 11 passed + 1 skipped (late interaction, off for openai) in
-   30 s (local run: 147 s); funnel 78 → 30 → 8 → 5; answers 0.8–6.7 s from the model; first run embedded the 78 chunks
-   into `policies_py_openai`; the terminal showed queued → loading → crafting → done with the answer, matching
-   correlation ids; `POST /rag/answers` returned the finished job (200) in 7.3 s. Why: the local stack (qwen 2.5 GB + nomic + 3 torch
-   models) froze the 8 GB Mac. Selector: `PROVIDER = "openai"  # or "local"` near the top of `RAG/app_modular_rag.py`
-   → `CONFIG = OPENAI_CONFIG | LOCAL_CONFIG`. OpenAI mode: `text-embedding-3-small` ($0.02/1M), `gpt-6-luna` with
-   `reasoning_effort="none"` ($0.10/$0.50 per 1M, picked 2026-11-09 from developers.openai.com: gpt-5-nano is cheaper but
-   shuts down 2026-12-11, gpt-4o-mini/gpt-4.1-mini shut down 2027-01-14, gpt-4.1-nano already gone), no temperature
-   (reasoning models may refuse it), no late interaction (`use_late_interaction=False`), cross-encoder kept, own
-   Chroma collections `policies_py_openai`/`policies_lc_openai` (1536-number vectors vs nomic's 768). nomic prefixes
-   only for local (`document_prefix`/`query_prefix`). Both `Py*` and `LC*` classes switch (`ChatOpenAI`,
-   `OpenAIEmbeddings`). Packages: openai 3.48.0, langchain-openai 1.7.4 (nothing existing moved).
-   `app/secrets/.env.example` lists every variable name, no values. `.gitignore` ignores the folder's contents
-   (`**/secrets/*`) with an exception (`!**/secrets/.env.example`); ignoring the folder itself (`secrets/`) would make
-   the exception impossible. `.env.dev`/`.env.prod` stay ignored by their own lines too. The RAG module loads `secrets/.env.dev` itself for CLI runs.
-   Service changes: RAG imported lazily (app import 0.6 s, no torch until the first question); terminal JSON lines per
-   job: `RAG job queued` → `RAG job loading the pipeline (first question)` → `RAG job crafting the answer` →
-   `RAG job done` with `answer`, `sources`, `model_seconds`, `total_seconds` (or `RAG job failed`, ERROR, `error_type`);
-   same `correlation_id` as the request; the **question is never logged** (logging_requirements forbid complaint
-   narrative). New `POST /rag/answers` waits (≤ 300 s) and returns the finished job in one response, for `/docs`
-   (Swagger shows one response per call, so it can't show "loading" then the answer). Tests: 197 pass + 12 deselected,
-   pyright 0 errors. The browser (`/docs`) was not checked: no browser tools in that session.
-3. Later (user's plan): split the file into modules, rename to camelCase, add a `requirements.txt` for `app/`.
-4. Push `sprint-2` and open a PR to `main` for the RAG work when the user asks (nothing pushed yet).
-
-**Older items:**
-
-0. 2.4.1: check the definitions in the summary against 2.2.2, then commit on a feature
-   branch and open the PR "[Consultant name] Read and Analyze Complaint Data with Python (Week 2)".
-1. Review `docs/` backlog + open assumptions CL-A01…A06 (clarification_log.md) with the coach.
-   Plan already absorbs CL-003…CL-006.
-2. Review the plan's stack choices (SQLite + FTS5, FastAPI, Typer, Claude `claude-opus-5-5`
-   behind a fake-able `LlmClient`, fixed workflow — no agent). See `research.md`.
-3. `/speckit-implement` starting with the MVP (Phases 1–3 = Sprint 1 DoD): implement (schema, seed data,
-   query pack, setup utility, SQL/RAG decision matrix).
-4. Later: specify feature 002 (customer-facing intake).
+1. **Commit the CI work** on `sprint-2` in small commits (style: short imperative subject, optional one-line body,
+   `Co-Authored-By` trailer): the CI files, `app/requirements.txt`, `seedCiDatabase.py`, `testRagWithoutKey.py`,
+   `.gitignore`, `HANDOFF.md`. Ask first about: the debug print `Chunk id: …` in `load_or_build_chunks` (committed
+   with the split, it came from the user's old file), `testRetrieval.py`, `test_case.md`, `app/tests/test_case.py`
+   (empty), `specs/agent/`.
+2. **Push and open the PR**: `git push -u origin sprint-2`, `gh pr create --base main --head sprint-2`, watch with
+   `gh pr checks --watch`. First real CI run: likely trouble spots are the MySQL health check, the CPU torch install
+   and the first Hugging Face download. Check `pytest -rs` shows **no skipped DB tests**.
+3. **With the user's OK**: `pytest -m rag` once to confirm the split didn't change behaviour (look for
+   `bi_encoder: 78 already stored, embedding 0`), and the first `testRetrieval.py` run.
+4. **The user applies `app/database/agentAccess.sql`**, then run `pytest tests/agent/testAgentDatabaseAccess.py`:
+   all should pass. If `getCustomer` fails there with a column error, a query is asking MySQL for `email`/`phone`.
+   CI has no agent account (those tests skip); the seed could create it later.
+5. **Week 5, in order**: get the missing inputs from the coach (section 2) → finish `agent_spec.md` with the feedback
+   above + write `plan.md` and `tasks.md` (5.1.1) → `tool_error_matrix.csv` from `NEXT_STEPS` in `agent/tools.py`
+   (5.1.2) → with the user's OK, run `pytest -m rag tests/rag/testSearchPoliciesTool.py` (5.2.1 evidence) →
+   the agent itself (5.2.2): **built 2026-11-19**, see next step.
+6. **With the user's OK, first real agent runs**: `-k "local and CMP001"` first (free), then OpenAI. Check the
+   trace, the token counts and `costUsd` (tune the budgets in `agentConfig.py`), and whether qwen3 4B calls tools reliably.
+   Copy `tests/agent/results/agent_traces.json` (gitignored) to where the 5.2.2 brief wants it.
+7. **Open questions on the tools**: the DB policies (`POL001`…, short stubs) and the RAG policies (`KB-001`… .docx)
+   are different sets, so a RAG citation can't be opened with `getPolicySection`; `confidenceScore` scale (0–1 for
+   now); authorization (5.4.1) is not done: any caller can ask about any complaint id.
+8. **Later**: 5.4.1 — the agent route doesn't check that the analyst is the complaint's assigned
+   analyst; the agent doesn't write `audit_log` yet (needs the system-employee decision). RAG camelCase rename as its own commit; Exercise 3.3.1 transactions; the missing routes (section 2);
+   regenerate the stale `evidence/` files; 2.4.1 PR.
 
 ## 7. Traps
 
-- **RAG: never run Ollama-backed code without asking.** The Mac has 8 GB; RAG-Test measured 18 s to 3 min per
-  question with heavy swapping. The user works in parallel. `pytest -m rag`, `python -m RAG.app_modular_rag` and
-  `build_funnel` all call Ollama.
-- **RAG: run it as a module from `app/`** (`python -m RAG.app_modular_rag`), not `python RAG/app_modular_rag.py`:
-  the file imports `database.chromaManager`, which only resolves with `app/` on the path.
-- **RAG: `pytest.ini` has `-m "not rag"` in `addopts`.** `pytest tests/rag/testRagPipeline.py` alone deselects
-  everything; pass `-m rag`. The 4 policy-reading tests import torch, which adds ~3 s to every normal run.
-- **RAG: the chunk cache goes stale.** `app/RAG/chunks/chunks_docx.json` is not rebuilt when the policies, manifest
-  or chunk settings change; delete it. Chroma keeps old chunk ids too, so a changed policy also needs its collection
-  rebuilt.
-- **RAG: `build_splitters` loads `all-mpnet-base-v2`.** Calling it per policy loaded the model 12 times (11 s); it is
-  now built once in `PyDocxChunker.load` and passed to `_split`. Keep it out of loops.
-- **RAG route: `RagService` is one shared instance** (`dependencies.ragService`), unlike the per-request services.
-  Don't create it per request or the jobs and loaded models disappear. Jobs are in memory: lost on restart and never
-  cleaned up. Tests swap it with `app.dependency_overrides[getRagService]` and must reset the overrides.
-- **`fastapi dev` "not reachable" but port 8000 is open**: check `ps -o pid,state -p <pids>`. State `T` = suspended
-  by Ctrl+Z (happened 2026-11-09). Fix: `fg` in that terminal, or `kill -CONT <reloader pid> <worker pid>`. Stop the
-  server with Ctrl+C, never Ctrl+Z.
-- **RAG route: stopping uvicorn while a job runs waits for that job** (the worker thread isn't a daemon).
-- **RAG route: importing `app.py` now imports torch and the RAG libraries** (through `dependencies.py`), so every
-  TestClient test and `uvicorn` start pays ~3 s, but no model is loaded until the first question.
-- **pyright: `app.py` lines 27–31 have 5 errors** (`add_exception_handler` with handlers typed to one exception). They
-  were there before the RAG work and don't affect running.
-- **RAG: `bm25_k` (100) is bigger than the corpus (78 chunks)**, so BM25 currently keeps every chunk and only the
-  later stages narrow anything. Not a bug, just a setting carried over from the 351-chunk PDF.
-- **python-docx `Document` vs LangChain `Document`**: the RAG file uses `import docx` / `docx.Document(...)` because
-  `from docx import Document` would shadow `langchain_core.documents.Document`.
-- **pip: don't install the RAG packages with plain `pip install`.** Chromadb pulls an opentelemetry exporter that
-  wants 1.45.2 while the app has 1.45.1; versions were pinned with a constraints file (app versions win) so nothing
-  existing moved.
-- **`.gitignore` had no final newline**; appending to it glued the new line onto `documentation/`. Check the end of
-  the file after appending.
+**Running things**
+- **Never run model-backed code without asking**: `pytest -m rag`, `python -m RAG.pipeline`, `RAG.checks`,
+  `build_funnel`. With OpenAI it costs money; with Ollama it can freeze the 8 GB Mac. The user works in parallel.
+- Run the RAG **as a module from `app/`** (`python -m RAG.pipeline`); the files import `database.*` and
+  `RAG.*`, which only resolve with `app/` on the path.
+- `pytest.ini` has `-m "not rag"` in `addopts`: `pytest tests/rag/testRagPipeline.py` alone deselects everything,
+  add `-m rag`. Test files are camelCase, so `python_files = test*.py` is required.
+- **Skips look green**: almost every DB test skips when MySQL is unreachable. Read the skipped count (`-rs`).
+- Python 3.13 (CI) reads type hints eagerly: a class naming itself (`-> Candidate`) crashes with `NameError`
+  without `from __future__ import annotations` at the top of the file (every `RAG/*.py` has it).
+- Stop `uvicorn` with Ctrl+C, never Ctrl+Z (a suspended server keeps the port but never answers; fix with `fg`).
+  Stopping it while a RAG job runs waits for the job. Importing `app.py` pulls in torch (~3 s), no model loads.
+- In zsh, `echo ===TEXT` fails (`=` expansion); a loop over `"a b"` passes one argument.
 
-- The course "complaints.csv" was really an **Excel workbook** (`file` says "Microsoft Excel
-  2007+"); the script stops with "is not a csv text file (is it an excel file?)". The original is
-  kept as `deliverables/complaint_analysis/data/complaints.xlsx`; `complaints.csv` was converted
-  once with openpyxl (installed in `.venv`, not a script dependency), dates as YYYY-MM-DD. Headers
-  are `date_opened`/`date_closed` and statuses title case incl. `In Review` — handled by `RENAME`
-  and `upper().replace(" ", "_")` in the script.
-- `complaint_analysis_summary.md` is generated by the script (edit the script, not the file).
-  `failure_test_results.md` is hand-written — re-run the 4 cases and update it if behaviour changes.
-- Looping `for args in "a b" ...; python script.py $args` in zsh passes one argument (no word
-  splitting) — run the cases one by one.
-- In zsh, `echo ===TEXT` fails with "==TEXT not found" (`=` expansion). Use `echo '---'`.
-- The exercise database is **not** the `data-model.md` schema: it uses `priority` (not `urgency`),
-  has `complaint.date_closed`, and history uses `new_status`/`history_id`. Don't write exercise SQL
-  from `data-model.md` columns (`urgency`, `channel`, `narrative`, `segment`) — `Unknown column` errors.
-- **2026-11-02: every column in `app/models/models.py` now matches the real MySQL type, length and
-  nullability** (checked by compiling each model column with the MySQL dialect against
-  `inspect(engine).get_columns`: 0 mismatches). Enum columns use
-  `SqlEnum(X, values_callable=getValues, native_enum=False, length=N)` because the DB stores plain VARCHARs.
-  Columns the DB allows NULL are `Mapped[X | None]` (e.g. `customer.segment`/`email`, `complaint.priority`/
-  `assigned_analyst_id`, `complaint_status_history.changed_by`); "required" rules live in schemas/services.
-  The bad `Account.accountNumber` FK was removed by the user (now plain `"account_number"`). Not mapped yet:
-  `account.current_balance`, `account.opened_date` (NOT NULL), `complaint.account_id`.
-- `app/` models: the real MySQL tables (checked 2026-10-29 with `sqlalchemy.inspect`) use
-  VARCHAR(50) ids, VARCHAR(100) names, and plain VARCHAR columns for enums (not MySQL ENUM). Stored
-  enum text is the **value** (`Retail`, `Analyst`), so `values_callable=getValues` is needed. Pass
-  the function `getValues`, not `getValues(SomeEnum)`, which is a list and fails at import. Use
-  `mapped_column("snake_name", ...)` so camelCase attributes map to the snake_case columns.
-- The real `complaint` table has NOT NULL `channel` (values `Phone`/`Email`/`Branch`/`Web`) and
-  `complaint_text`, plus nullable `account_id`; the `Complaint` model has none of them, so inserting a
-  complaint fails with `(1364, "Field 'channel' doesn't have a default value")`. Reading works. Real
-  `customer` also has `phone_number` and `date_created` (nullable, not in the model).
-- `ComplaintRepository.updateStatus` uses an ORM `update()`, which also changes the `complaint` object
-  already loaded in the Session. Read `complaint.status` **before** calling it if you need the old value
-  (done in `updateComplaintStatus`), or the history row gets old == new.
-- To test code that calls `commit()` against the real DB without saving: open `conn = engine.connect()`,
-  `outer = conn.begin()`, `Session(bind=conn, join_transaction_mode="create_savepoint")`, then
-  `outer.rollback()` at the end.
-- Inserts that are rolled back still use up MySQL AUTO_INCREMENT numbers, so after the rollback tests the
-  next real `complaint_status_history.history_id` skips a few (it was 34 in a test while 30 rows exist).
-  Harmless, but don't expect ids to be gapless.
-- **3.3.2 errors**: `AppError` inherits from `ValueError`. A route that still has `except ValueError` catches it
-  before the global handler and the catalog code is lost — don't add those back. A plain `ValueError` from a
-  service (e.g. "Could not update ... email") is now a 500 `INTERNAL_ERROR` on purpose.
-- An `add_exception_handler(Exception, ...)` handler runs outside the middleware (no log line, no header), which
-  is why the catch-all 500 lives in `correlationMiddleware.py`. The handler → middleware hand-off of the error
-  code goes through `request.state.errorCode`.
-- Never log `str(e)` for DB errors: `IntegrityError` text contains the inserted values (complaint narrative).
-- Tests that use `app.dependency_overrides` must reset it in `tearDown`, or the broken DB/service leaks into
-  the next test.
-- **pytest**: test files are camelCase, so `pytest.ini` sets `python_files = test*.py`; without it pytest finds
-  nothing. Test files can't import from `conftest.py` under importlib mode — share values through fixtures.
-- **Integration fixture**: the seed must be `session.commit()`ed (releases a savepoint only), or a test's
-  `dbSession.rollback()` after an `IntegrityError` also wipes the seed.
-- **Ids sort as text**: `"CMP999" > "CMP1000"` in MySQL (verified), so id generation repeats `CMP1000` after 999.
-  MySQL lookups are case-insensitive (`cus001` finds `CUS001`, verified).
-- **Test skips look green**: nearly all service tests skip when MySQL is unreachable, so check the skipped count.
-- **Test transactions**: never open a separate `Session(engine)` to check a test's write; only the test's own session
-  sees the uncommitted outer transaction. Fake ids must stay above the course ids because new ids follow the highest one.
-- The two example complaint IDs in the requirements use different digit counts
-  (`CMP-2026-0042` vs `CMP-2026-00481`); the constitution standardizes on 5 digits.
+**Database and models**
+- The course DB is **not** the `data-model.md` schema: it uses `priority` (not `urgency`), `new_status`,
+  `history_id`, `request_id`, etc. Write SQL and models from the real tables (`sqlalchemy.inspect(engine)`).
+- `account.opened_date` is NOT NULL and now mapped: every `Account(...)` in tests and seeds must set `openedDate`
+  (the CI seed does since 2026-11-17).
+- Fake data for the tool tests lives in `tests/agent/testTools.py` (`ACC900`, `CMP990`, `SRQ900`…), not in
+  `tests/fakeData.py`: don't add complaints to `fakeData.py`, other tests expect the next new id to be `CMP904`.
+- Ids sort as text: `"CMP999" > "CMP1000"`, so id generation repeats `CMP1000` after 999. Lookups are
+  case-insensitive (`cus001` finds `CUS001`). Rolled-back inserts still use up AUTO_INCREMENT numbers.
+- `ComplaintRepository.updateStatus` (ORM `update()`) also changes the loaded object: read the old status first.
+- Testing code that commits: `conn = engine.connect()`, `outer = conn.begin()`,
+  `Session(bind=conn, join_transaction_mode="create_savepoint")`, then `outer.rollback()`. Never check a test's
+  write from a separate `Session(engine)`; it can't see the uncommitted outer transaction. The integration seed
+  must be `commit()`ed (releases a savepoint) or a test's rollback after an error wipes it.
+- `audit_log.performed_by` is a foreign key to `employee`: agent runs store the launching analyst there and say
+  "investigation agent, launched by the analyst" in `details`.
+- `audit_log` ids jump (41 after 10 rows): rolled-back test inserts use up AUTO_INCREMENT numbers.
+
+**Errors and logging**
+- `AppError` inherits from `ValueError`: an `except ValueError` in a route swallows catalog errors. Don't add any.
+- The catch-all 500 lives in `correlationMiddleware.py` (an `Exception` handler runs outside the middleware: no log
+  line, no header). Handlers pass the error code to the middleware via `request.state.errorCode`.
+- Never log `str(e)` for DB errors (`IntegrityError` text contains the inserted narrative).
+- Tests using `app.dependency_overrides` must reset them, or the override leaks into the next test.
+- Pylance shows 5 errors on `app.py` lines 27–31 (`add_exception_handler` typing). Harmless, they predate the RAG.
+
+**RAG**
+- The chunk cache `app/RAG/chunks/chunks_docx.json` is not rebuilt when policies, the manifest or chunk settings
+  change: delete it (and rebuild the Chroma collection, which keeps old ids).
+- `build_splitters` loads a model: build it once (it is, in `PyDocxChunker.load`), never in a loop.
+- `pipeline.py` imports `checks` only inside `__main__` (`checks.py` imports `pipeline`; top level would be circular).
+- The "langchain-community is being sunset" filter must stay above the `BM25Retriever` import in `bm25.py`.
+- `import docx` / `docx.Document(...)`, never `from docx import Document` (it shadows LangChain's `Document`).
+- `bm25_k` (100) is larger than the corpus (78), so BM25 keeps everything. A setting, not a bug.
+- RAG jobs are in memory: a restart (or `--reload` on save) loses them, and old `jobId`s return 404.
+- Don't `pip install` the RAG packages plainly: chromadb drags opentelemetry versions; pin with a constraints file.
+
+**Agent**
+- A `provider: "local"` run still calls OpenAI for `searchPolicies` embeddings: the policy search follows the RAG's
+  own `PROVIDER` in `RAG/config.py`, not the agent's provider. It also needs `OPENAI_API_KEY`.
+- `loggingConfig.logFields` is an allow-list: a new `extra={...}` field is silently dropped until added there.
+- `pytest -m agent ...` overrides the `-m "not rag and not agent"` in `addopts` (the last `-m` wins).
+- OpenAI refuses a conversation where an assistant tool call has no ToolMessage answer: the loop answers every
+  call in a response, even the ones after `submitRecommendation`.
+- First real run (local, CMP001, 2026-11-19): the agent worked (5 tools, valid draft, 11.8k tokens), then the job
+  failed with `DetachedInstanceError`: `runJob` read `recommendation.recommendationId` after the `with` session
+  closed, and `commit()` had expired it. Fixed in `AgentService.saveResult` (ids read inside the `with`), covered by
+  `testAFinishedRunIsSavedAndTheJobIsDone`. Rule: never read ORM attributes after commit + close.
+  The generic "check the model provider" error hides causes like this: read `errorType` in the log line.
+- `POST /agent/investigations` answers `queued` with no draft: the draft only appears in GET (the user thought no
+  recommendation was drafted; REC012/013 were there). Use `/agent/recommendations` to get the draft in one call.
+- A default argument is read once when the file loads: `timeoutSeconds=agentConfig.WAIT_SECONDS` would ignore a
+  later change of the setting, so it is read inside the method.
+- A test that leaves a job in the worker queue must make it unable to call a model (`MAX_MODEL_CALLS = 0`) and
+  `executor.shutdown(wait=True)` before teardown, or the job runs after the test on a closed connection.
+- Agent jobs are in memory like RAG jobs: restart = old jobIds 404 (the saved recommendation stays).
+
+**Other**
+- `.gitignore` had no final newline once; check the end of the file after appending.
+- 2.4.1: the course "complaints.csv" was really an Excel file (original kept as `data/complaints.xlsx`);
+  `complaint_analysis_summary.md` is generated (edit the script), `failure_test_results.md` is hand-written.
