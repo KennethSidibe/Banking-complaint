@@ -111,3 +111,18 @@ agentService = AgentService(
 
 def getAgentService():
     return agentService
+
+
+# ===== THE MCP SERVER =====
+
+# the policy search models, loaded by the first searchPolicies call and kept for the next ones
+# (like AgentService does), otherwise every search would load them again
+mcpPolicyFunnel = None
+
+def getMcpTools(session: Session = Depends(getToolSession)):
+    # the same tools as the agent, on the agent's read-only MySQL account
+    global mcpPolicyFunnel
+    tools = buildLookupTools(session, mcpPolicyFunnel)
+    yield tools
+    # runs after the tool call: keep the models if this call loaded them
+    mcpPolicyFunnel = tools.toolService.policyFunnel
