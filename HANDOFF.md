@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-12-09 (MCP server and human approval loop committed on `sprint-2`, not pushed). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
+_Last updated: 2026-12-09 (API-only switch for EC2 committed and pushed to `sprint-2`, in PR #5). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
 (`git log -p HANDOFF.md`, last long version is commit `1adf7db` plus that day's working copy)._
 
 ## 1. What this project is
@@ -18,16 +18,35 @@ high-risk outcome or contacts customers. All data is synthetic. Week 5 (now) add
 `.vscode/settings.json`) was committed in 12 small commits up to `93a904d` and pushed; PR #4 (`sprint-2` → `main`)
 was merged the same day. `origin` now points at `https://github.com/KennethSidibe/Banking-complaint.git`.
 PR #1 (Week 1 spec, `exercise_1.3.1-deliverables`) is still open.
-**Committed 2026-12-09, not pushed**: `7749748` human approval loop, `5fc2ba9` its tests, `639c070` MCP server,
-`13f290d` its tests, then the handoff. Before committing: `pytest` 361 passed, 0 skipped, plus a live uvicorn check
-of `/mcp` and `/agent/investigations/{jobId}/review`. Working tree clean.
+**Pushed 2026-12-09 as PR #5** (`sprint-2` → `main`, open, not merged): `7749748` human approval loop, `5fc2ba9`
+its tests, `639c070` MCP server, `13f290d` its tests, two handoff commits. CI's first real run was in progress.
+The API-only switch (below) was committed and pushed to `sprint-2` the same day, so it is in PR #5 too.
+**Uncommitted**: `Dockerfile` + `.dockerignore` at the repo root (never built: Docker Desktop wasn't running).
+
+**API-only switch (2026-12-09, for the EC2 t3.micro, 1 GB RAM)**: `USE_LOCAL_MODELS=false` in `.env.dev`
+(read in `RAG/config.py`, default on). Off = no cross-encoder or late interaction (imported only inside
+`build_funnel` now, so torch is never imported), policies split with tiktoken `cl100k_base` instead of
+all-mpnet-base-v2 (own cache `RAG/chunks/chunks_docx_tiktoken.json`, so chunk ids differ from the Mac's),
+`CONFIG` forced to openai, `AgentService.createJob` refuses `provider: "local"` (422). Install
+`app/requirementsAws.txt` there (no torch/transformers/sentence-transformers; 438 MB venv vs several GB).
+Verified: `pytest` 366 passed (5 new in `tests/testApiOnlySwitch.py`); a scratch py3.13 venv from
+`requirementsAws.txt` started the app with the switch off: no torch in `sys.modules`, 78 tiktoken chunks,
+`/health/ready`, `/mcp` getComplaint, local provider → 422. **Not run: the API-only funnel itself** (embeds the
+tiktoken chunks with OpenAI; happens on the first RAG question on EC2). Ranking without the cross-encoder was never
+evaluated (`testRetrieval.py` / agent eval cases were measured with it).
+
+**EC2 (user's, 2026-12-09)**: t3.micro, Amazon Linux 2023 (system python3 is 3.9: never replace it), repo cloned at
+`/home/ec2-user/Banking-complaint`, venv at `app/.venv` on Python 3.13 from `uv` (`~/.local/bin/python3.13`).
+Secrets: the user chose a plain `app/secrets/.env.dev` on the instance (SSM was discussed, not used). MySQL on the
+instance, seeded with `CI=true python -m tests.seedCiDatabase`. Installing full `requirements.txt` froze the
+micro (out of memory); that's why the switch exists.
 
 **FastAPI app (`app/`) — works.** Course MySQL DB. Layers: routes → services → repositories → SQLAlchemy 2.0
 models. Mapped tables: `customer`, `account`, `complaint`, `complaint_status_history`, `employee`.
 Routes: customers (GET, POST, PATCH email), employees (GET list, POST, PATCH email), complaints (GET list, POST),
 `POST /complaintStatusHistory/` (status change + history row), health, RAG (below). Error catalog
 (`errors.py`, `errorHandlers.py`), JSON logs with correlation ids (`correlationMiddleware.py`, `loggingConfig.py`).
-**Tests: `pytest` → 361 passed, 0 skipped, 41 deselected (32 `rag` + 9 `agent`)**, last run 2026-12-09.
+**Tests: `pytest` → 366 passed, 0 skipped, 41 deselected (32 `rag` + 9 `agent`)**, last run 2026-12-09.
 
 **Human approval loop (2026-11-27, for the demo) — built, not tried with a model.** Body flag
 `requireApproval: true` on `POST /agent/investigations` and `/agent/recommendations`: after `submitRecommendation`
@@ -188,7 +207,7 @@ Needs `app/secrets/.env.dev` (variable names in `app/secrets/.env.example`: `DB_
 ```bash
 cd app
 ../.venv/bin/uvicorn app:app --reload               # add --no-access-log to keep only the JSON log lines
-../.venv/bin/python -m pytest                       # normal suite (361), no models; DB tests SKIP if MySQL is down
+../.venv/bin/python -m pytest                       # normal suite (366), no models; DB tests SKIP if MySQL is down
 ../.venv/bin/python -m pytest tests/mcp             # MCP server only (17)
 claude mcp add --transport http banking-complaints http://localhost:8000/mcp   # connect Claude Code to the running app
 ../.venv/bin/python -m pytest -m rag                # RAG with real models + OpenAI: ASK the user first
@@ -279,8 +298,10 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
 
 ## 6. Next steps
 
-1. **MCP server + approval loop (committed 2026-12-09)**: push `sprint-2` and open a PR to `main` when the user
-   says so. With the user's OK, run `pytest -m agent tests/agent/testAgentWithModel.py -k "Rejected and openai"`
+1. **API-only switch (pushed)**: the user is installing a fresh t3.small (2 GB) from the step-by-step guide given
+   2026-12-09 (swap, uv Python 3.13, MySQL 8.4 repo, `requirementsAws.txt`, seed, agent grants, systemd). Then ask
+   one RAG question there and compare the sources with the Mac's. Build the Dockerfile once, then commit it or drop it. Check PR #5's CI.
+   **MCP server + approval loop**: PR #5 open. With the user's OK, run `pytest -m agent tests/agent/testAgentWithModel.py -k "Rejected and openai"`
    once to see a real revision. Then try a real client: `claude mcp add ...` (section 3) or the MCP Inspector.
 2. **Check CI on `main`**: PR #4 was merged 2026-11-24; look at the Actions tab for the first real Tests run
    (likely trouble: MySQL health check, CPU torch install, first Hugging Face download). `pytest -rs` must show
@@ -324,6 +345,10 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
   our folder and `from mcp import mcpServer` fails at startup. Fix: rename the folder (e.g. `mcpServer/`).
 - MCP has no auth, like the rest of the API: run it on localhost only. No `Origin` check either (browsers can't
   post JSON cross-site without a CORS preflight, which the app doesn't allow).
+- **EC2 t3.micro**: full `requirements.txt` (torch) runs it out of memory and the instance stops answering SSH and
+  Instance Connect (reboot from the console). Use `requirementsAws.txt` + `USE_LOCAL_MODELS=false`, a swap file,
+  `--no-cache-dir`. `No matching distribution found for fastapi==0.162.0` there came from pip/Python setup, not the
+  pins (still unexplained; the user's venv was 3.13). Never install the requirements with the PyTorch `--index-url`.
 - Commit messages need a **blank line** after the subject, or `git log --oneline` shows the body as the subject
   (happened 2026-11-24, fixed before pushing).
 
