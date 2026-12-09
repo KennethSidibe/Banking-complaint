@@ -6,6 +6,7 @@
 # crashed with NameError. This makes 3.13 wait like 3.14 does. Must stay the first import
 from __future__ import annotations
 
+import os  # App: reads USE_LOCAL_MODELS
 from dataclasses import dataclass
 from pathlib import Path  # App: paths are relative to this file, not to the folder you run from
 
@@ -20,6 +21,15 @@ POLICIES_DIR = RAG_DIR.parent.parent / "policies"  # App: the policies folder at
 # App: the app loads this file too, this is for running the RAG on its own (python -m RAG.pipeline)
 load_dotenv(RAG_DIR.parent / "secrets" / ".env.dev")
 
+# App: ===== LOCAL MODELS SWITCH =====
+# USE_LOCAL_MODELS=false in secrets/.env.dev = API only, for a small server (the t3.micro on EC2, 1 GB of RAM):
+#   - no torch: no cross-encoder and no late interaction, the bi-encoder's order is the final order
+#   - the policies are split with tiktoken (OpenAI's tokenizer) instead of a local model
+#   - always the openai config, and the agent refuses provider "local" (no Ollama there)
+# Install app/requirementsAws.txt there instead of requirements.txt.
+# Not set, or anything other than false: everything as before.
+USE_LOCAL_MODELS = os.getenv("USE_LOCAL_MODELS", "true").strip().lower() != "false"
+
 # App: ===== PROVIDER SELECTOR =====
 # "openai": OpenAI embeddings + gpt-6-luna, no late interaction (light on the machine, costs ~$0.0002 a question)
 # "local":  Ollama nomic-embed-text + qwen3-nothink and every local stage (free, but heavy on an 8 GB Mac)
@@ -30,6 +40,7 @@ PROVIDER = "openai"
 class RAG_config():
     provider: str = "local"  # App: "local" or "openai", picked with PROVIDER above
     use_late_interaction: bool = True  # App: the ColBERT stage, off for openai
+    use_local_models: bool = True  # App: False = API only, see USE_LOCAL_MODELS above
     reasoning_effort: ReasoningEffort = "none"  # App: openai only, "none" = no thinking
     policies_dir :str = str(POLICIES_DIR)  # App: replaces pdf_path
     manifest_path :str = str(POLICIES_DIR / "05_Manifests_and_Guides" / "knowledge_base_manifest.csv")  # App
@@ -68,8 +79,10 @@ OPENAI_CONFIG = RAG_config(
     collection_py="policies_py_openai",
     collection_lc="policies_lc_openai",
     use_late_interaction=False,
+    use_local_models=USE_LOCAL_MODELS,  # App
 )
-CONFIG = OPENAI_CONFIG if PROVIDER == "openai" else LOCAL_CONFIG
+# App: API only always takes the openai config, whatever PROVIDER says
+CONFIG = OPENAI_CONFIG if PROVIDER == "openai" or not USE_LOCAL_MODELS else LOCAL_CONFIG
 
 # App: questions about the bank policies, the last one is not in them on purpose
 TEST_QUERIES = [
