@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-11-27 (MCP server added; everything before it committed, pushed and merged as PR #4). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
+_Last updated: 2026-12-09 (MCP server and human approval loop committed on `sprint-2`, not pushed). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
 (`git log -p HANDOFF.md`, last long version is commit `1adf7db` plus that day's working copy)._
 
 ## 1. What this project is
@@ -18,17 +18,16 @@ high-risk outcome or contacts customers. All data is synthetic. Week 5 (now) add
 `.vscode/settings.json`) was committed in 12 small commits up to `93a904d` and pushed; PR #4 (`sprint-2` → `main`)
 was merged the same day. `origin` now points at `https://github.com/KennethSidibe/Banking-complaint.git`.
 PR #1 (Week 1 spec, `exercise_1.3.1-deliverables`) is still open.
-**Uncommitted (2026-11-27)**: the MCP server (`app/mcp/`, `app/api/mcpRoutes.py`, `getMcpTools` in
-`dependencies.py`, router in `app.py`, `app/tests/mcp/`), the human approval loop (`investigationAgent.py`,
-`agentService.py`, `agentSchemas.py`, `agentRoutes.py`, `errors.py`, `agentConfig.py`,
-`tests/agent/testHumanApproval.py`, one test in `testAgentWithModel.py`) and this file. Not reviewed by the user yet.
+**Committed 2026-12-09, not pushed**: `7749748` human approval loop, `5fc2ba9` its tests, `639c070` MCP server,
+`13f290d` its tests, then the handoff. Before committing: `pytest` 361 passed, 0 skipped, plus a live uvicorn check
+of `/mcp` and `/agent/investigations/{jobId}/review`. Working tree clean.
 
 **FastAPI app (`app/`) — works.** Course MySQL DB. Layers: routes → services → repositories → SQLAlchemy 2.0
 models. Mapped tables: `customer`, `account`, `complaint`, `complaint_status_history`, `employee`.
 Routes: customers (GET, POST, PATCH email), employees (GET list, POST, PATCH email), complaints (GET list, POST),
 `POST /complaintStatusHistory/` (status change + history row), health, RAG (below). Error catalog
 (`errors.py`, `errorHandlers.py`), JSON logs with correlation ids (`correlationMiddleware.py`, `loggingConfig.py`).
-**Tests: `pytest` → 361 passed, 0 skipped, 41 deselected (32 `rag` + 9 `agent`)**, last run 2026-11-27.
+**Tests: `pytest` → 361 passed, 0 skipped, 41 deselected (32 `rag` + 9 `agent`)**, last run 2026-12-09.
 
 **Human approval loop (2026-11-27, for the demo) — built, not tried with a model.** Body flag
 `requireApproval: true` on `POST /agent/investigations` and `/agent/recommendations`: after `submitRecommendation`
@@ -189,7 +188,7 @@ Needs `app/secrets/.env.dev` (variable names in `app/secrets/.env.example`: `DB_
 ```bash
 cd app
 ../.venv/bin/uvicorn app:app --reload               # add --no-access-log to keep only the JSON log lines
-../.venv/bin/python -m pytest                       # normal suite (352), no models; DB tests SKIP if MySQL is down
+../.venv/bin/python -m pytest                       # normal suite (361), no models; DB tests SKIP if MySQL is down
 ../.venv/bin/python -m pytest tests/mcp             # MCP server only (17)
 claude mcp add --transport http banking-complaints http://localhost:8000/mcp   # connect Claude Code to the running app
 ../.venv/bin/python -m pytest -m rag                # RAG with real models + OpenAI: ASK the user first
@@ -280,9 +279,9 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
 
 ## 6. Next steps
 
-1. **MCP server + approval loop**: the user reviews them, then commit. With the user's OK, run
-   `pytest -m agent tests/agent/testAgentWithModel.py -k "Rejected and openai"` once to see a real revision. Commit (style: short imperative subject, blank line, one-line body,
-   `Co-Authored-By` trailer). Then try a real client: `claude mcp add ...` (section 3) or the MCP Inspector.
+1. **MCP server + approval loop (committed 2026-12-09)**: push `sprint-2` and open a PR to `main` when the user
+   says so. With the user's OK, run `pytest -m agent tests/agent/testAgentWithModel.py -k "Rejected and openai"`
+   once to see a real revision. Then try a real client: `claude mcp add ...` (section 3) or the MCP Inspector.
 2. **Check CI on `main`**: PR #4 was merged 2026-11-24; look at the Actions tab for the first real Tests run
    (likely trouble: MySQL health check, CPU torch install, first Hugging Face download). `pytest -rs` must show
    **no skipped DB tests**. Still open: the debug print `Chunk id: …` in `load_or_build_chunks`.
