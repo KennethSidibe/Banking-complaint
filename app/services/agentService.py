@@ -65,6 +65,11 @@ class AgentService:
         self.policyFunnel = None
 
     def createJob(self, complaintId:str, analystId:str, provider:str, correlationId:str, requireApproval:bool = False):
+        # API only (USE_LOCAL_MODELS=false, the EC2 server): there is no Ollama there, refuse before queueing
+        from RAG.config import USE_LOCAL_MODELS
+        if provider == "local" and not USE_LOCAL_MODELS:
+            raise InvalidInputError("The local provider is off on this server (USE_LOCAL_MODELS=false), use openai")
+
         waiting = [job for job in self.jobs.values() if job.status in ("queued", "running")]
         if len(waiting) >= agentConfig.MAX_QUEUED_JOBS:
             raise AgentBudgetExceededError(f"{len(waiting)} investigations are already waiting, try again later")

@@ -10,9 +10,7 @@ from RAG.biEncoder import PyBiEncoderReranker
 from RAG.bm25 import PyBM25Retriever
 from RAG.config import CONFIG, RAG_config
 from RAG.contextBuilder import ContextBuilder
-from RAG.crossEncoder import PyCrossEncoderReranker
 from RAG.generators import PyGenerator
-from RAG.lateInteraction import LateInteractionReranker
 from RAG.policyChunker import PyDocxChunker, load_or_build_chunks
 from RAG.ragTypes import Candidate, Generator, Reranker, Retriever
 
@@ -26,9 +24,14 @@ def build_funnel(cfg: RAG_config) -> tuple[Retriever, list[Reranker]]:
 
     rerankers: list[Reranker] = [bi_encoder]
     # App: off for openai, it is the heaviest local stage and barely changed the results in RAG-Test
-    if cfg.use_late_interaction:
+    # App: both stages need torch, so they are imported only when they are used (not at all when API only)
+    if cfg.use_late_interaction and cfg.use_local_models:
+        from RAG.lateInteraction import LateInteractionReranker
         rerankers.append(LateInteractionReranker(cfg))
-    rerankers.append(PyCrossEncoderReranker(cfg))
+    # App: API only (USE_LOCAL_MODELS=false): no cross-encoder, the bi-encoder's order is the final order
+    if cfg.use_local_models:
+        from RAG.crossEncoder import PyCrossEncoderReranker
+        rerankers.append(PyCrossEncoderReranker(cfg))
     return retriever, rerankers
 
 

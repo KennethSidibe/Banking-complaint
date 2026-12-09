@@ -12,6 +12,8 @@ from docx.table import Table  # App
 from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
     SentenceTransformersTokenTextSplitter,
+    TextSplitter,  # App: the type of both token splitters
+    TokenTextSplitter,  # App: tiktoken, used when API only
 )
 
 from RAG.config import RAG_config
@@ -47,18 +49,25 @@ def to_chunks(texts: list[str], min_chars:int, source_id:str = "", title:str = "
     return chunks
 
 
-def build_splitters(cfg:RAG_config) -> tuple [RecursiveCharacterTextSplitter,
-            SentenceTransformersTokenTextSplitter]:
+def build_splitters(cfg:RAG_config) -> tuple [RecursiveCharacterTextSplitter, TextSplitter]:
 
     character_splitter = RecursiveCharacterTextSplitter(
         separators=["\n\n", "\n", ". ", " ", ""],
         chunk_size=cfg.chunk_size,
         chunk_overlap=0
     )
-    token_splitter = SentenceTransformersTokenTextSplitter(
-        chunk_overlap=0,
-        tokens_per_chunk=cfg.tokens_per_chunk
-    )
+    if cfg.use_local_models:
+        token_splitter = SentenceTransformersTokenTextSplitter(
+            chunk_overlap=0,
+            tokens_per_chunk=cfg.tokens_per_chunk
+        )
+    else:
+        # App: API only: tiktoken's cl100k_base, the tokenizer of text-embedding-3-small, no local model to load
+        token_splitter = TokenTextSplitter(
+            encoding_name="cl100k_base",
+            chunk_size=cfg.tokens_per_chunk,
+            chunk_overlap=0
+        )
     return character_splitter, token_splitter
 
 
@@ -118,8 +127,7 @@ class PyDocxChunker:
                 lines.append(" | ".join(cells))
         return "\n".join(lines)
 
-    def _split(self, text: str, splitters: tuple[RecursiveCharacterTextSplitter,
-                                                  SentenceTransformersTokenTextSplitter]) -> list[str]:
+    def _split(self, text: str, splitters: tuple[RecursiveCharacterTextSplitter, TextSplitter]) -> list[str]:
         character_splitter, token_splitter = splitters
         character_texts = character_splitter.split_text(text)
         token_texts = []
@@ -134,7 +142,9 @@ def load_or_build_chunks(chunker:PyDocxChunker) -> list[Chunk]:  # App: PyDocxCh
     or build them and write the cache."""
 
     os.makedirs(chunker.cfg.chunks_dir, exist_ok=True)  # App
-    cache_path = os.path.join(chunker.cfg.chunks_dir, f"chunks_{chunker.name}.json")  # App
+    # App: tiktoken cuts the policies elsewhere, so API only keeps its chunks in their own cache file
+    suffix = "" if chunker.cfg.use_local_models else "_tiktoken"
+    cache_path = os.path.join(chunker.cfg.chunks_dir, f"chunks_{chunker.name}{suffix}.json")  # App
     if os.path.exists(cache_path):
         with open(cache_path) as cache_file:
             items = json.load(cache_file)
