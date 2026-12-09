@@ -4,6 +4,8 @@
 #   1. the model gets the system prompt, the complaint id and the list of tools
 #   2. it asks for tools, the code runs them through LookupTools.callTool and sends the results back
 #   3. it repeats until the model calls submitRecommendation with its draft
+#   4. (only with requireApproval) a human reads the draft. If they reject it, revise() gives their feedback
+#      to the model in the same conversation and steps 2-3 run again, until the draft is approved
 # Every tool call is written in the run's trace (tool, input, short output, time), so a reviewer can see why
 # the agent said what it said.
 #
@@ -98,6 +100,10 @@ class AgentRun:
     # every policy chunk searchPolicies returned in this run, by chunkId: only these can be cited
     chunksSeen: dict[str, PolicyChunk] = field(default_factory=dict)
     draft: RecommendationDraft | None = None
+    # the whole conversation with the model, kept so a rejected draft can be fixed without starting again
+    messages: list = field(default_factory=list)
+    # the human's decisions on the drafts: {"round": 1, "approved": False, "feedback": "..."}
+    reviews: list[dict] = field(default_factory=list)
 
     def totalTokens(self):
         return self.inputTokens + self.outputTokens
@@ -172,9 +178,29 @@ class InvestigationAgent:
 
     def investigate(self, run:AgentRun):
         # fills run as it goes (the job shows the trace while it runs), returns when run.draft is set
-        messages = [SystemMessage(SYSTEM_PROMPT),
-                    HumanMessage(f"Investigate complaint {run.complaintId} and submit a draft recommendation.")]
+        run.messages = [SystemMessage(SYSTEM_PROMPT),
+                        HumanMessage(f"Investigate complaint {run.complaintId} and submit a draft recommendation.")]
+        return self.workUntilDraft(run)
 
+    # ===== HUMAN APPROVAL =====
+
+    def revise(self, run:AgentRun, feedback:str):
+        # the human rejected the draft: same conversation, plus their feedback, until a new draft comes in
+        self.addFeedback(run, feedback)
+        return self.workUntilDraft(run)
+
+    def addFeedback(self, run:AgentRun, feedback:str):
+        run.draft = None
+        run.messages.append(HumanMessage(
+            "The analyst rejected your draft. Their feedback:\n"
+            f"{feedback}\n"
+            f"Fix the draft. Use the tools again if you need more facts, then call {SUBMIT_TOOL} with the new draft. "
+            "All the rules above still apply."))
+
+    # ===== THE LOOP =====
+
+    def workUntilDraft(self, run:AgentRun):
+        messages = run.messages
         while run.draft is None:
             if run.modelCalls >= agentConfig.MAX_MODEL_CALLS:
                 raise AgentStopped(f"Stopped after {run.modelCalls} model calls without a draft "

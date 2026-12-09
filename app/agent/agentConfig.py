@@ -48,3 +48,10 @@ WAIT_SECONDS = 300
 # seconds before one OpenAI call gives up, and how many times it is retried (each retry costs again)
 OPENAI_TIMEOUT_SECONDS = 60
 OPENAI_MAX_RETRIES = 1
+
+# ===== HUMAN APPROVAL =====
+# a run started with requireApproval stops at "awaitingApproval" with its draft, nothing saved yet.
+# The analyst approves (the draft is saved) or rejects with feedback (the agent fixes the draft, then waits again).
+# After this many rejections the job ends as "rejected" and nothing is saved.
+# The revisions count in the same MAX_MODEL_CALLS and RUN_TOKEN_BUDGET as the first draft.
+MAX_REVIEW_ROUNDS = 3

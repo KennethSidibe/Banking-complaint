@@ -1,6 +1,6 @@
 # Handoff — Banking Complaint Investigation Assistant
 
-_Last updated: 2026-11-19 (investigation agent added). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
+_Last updated: 2026-12-09 (MCP server and human approval loop committed on `sprint-2`, not pushed). Trimmed 2026-11-17 Trimmed that day to current state only; the detailed history is in git
 (`git log -p HANDOFF.md`, last long version is commit `1adf7db` plus that day's working copy)._
 
 ## 1. What this project is
@@ -14,22 +14,40 @@ high-risk outcome or contacts customers. All data is synthetic. Week 5 (now) add
 
 ## 2. Current state
 
-**Git**: branch `sprint-2`, **27 local commits not pushed** (RAG route, OpenAI provider, `.env.example`, the RAG
-module split as 5 commits on 2026-11-17: `7e5a7c2` pure move … `edf1336` Chroma cleanup).
-PR #3 (`sprint-2` → `main`) was merged 2026-11-09. PR #1 (Week 1 spec, `exercise_1.3.1-deliverables`) is still
-open. GitHub repo is `Banking-complaint` (local `origin` may use the old name; GitHub redirects).
-**Uncommitted**: CI (`.github/`, `app/requirements.txt`, `app/tests/seedCiDatabase.py`,
-`app/tests/rag/testRagWithoutKey.py`), `specs/agent/`,
-`app/tests/rag/testRetrieval.py` + `test_case.md`, `app/tests/test_case.py` (empty), `.gitignore`, this file.
-Also uncommitted: all of the Week 5 tools (5.2.1) and the agent (5.2.2, 2026-11-19), see the agent bullets below.
-`.vscode/` is never committed.
+**Git**: branch `sprint-2`. On 2026-11-24 everything (RAG split, CI, Week 5 tools, agent, agent tests,
+`.vscode/settings.json`) was committed in 12 small commits up to `93a904d` and pushed; PR #4 (`sprint-2` → `main`)
+was merged the same day. `origin` now points at `https://github.com/KennethSidibe/Banking-complaint.git`.
+PR #1 (Week 1 spec, `exercise_1.3.1-deliverables`) is still open.
+**Committed 2026-12-09, not pushed**: `7749748` human approval loop, `5fc2ba9` its tests, `639c070` MCP server,
+`13f290d` its tests, then the handoff. Before committing: `pytest` 361 passed, 0 skipped, plus a live uvicorn check
+of `/mcp` and `/agent/investigations/{jobId}/review`. Working tree clean.
 
 **FastAPI app (`app/`) — works.** Course MySQL DB. Layers: routes → services → repositories → SQLAlchemy 2.0
 models. Mapped tables: `customer`, `account`, `complaint`, `complaint_status_history`, `employee`.
 Routes: customers (GET, POST, PATCH email), employees (GET list, POST, PATCH email), complaints (GET list, POST),
 `POST /complaintStatusHistory/` (status change + history row), health, RAG (below). Error catalog
 (`errors.py`, `errorHandlers.py`), JSON logs with correlation ids (`correlationMiddleware.py`, `loggingConfig.py`).
-**Tests: `pytest` → 335 passed, 0 skipped, 39 deselected (32 `rag` + 7 `agent`)**, last run 2026-11-19.
+**Tests: `pytest` → 361 passed, 0 skipped, 41 deselected (32 `rag` + 9 `agent`)**, last run 2026-12-09.
+
+**Human approval loop (2026-11-27, for the demo) — built, not tried with a model.** Body flag
+`requireApproval: true` on `POST /agent/investigations` and `/agent/recommendations`: after `submitRecommendation`
+the job stops at `awaitingApproval` with the draft in `run.draft`, nothing saved. `POST
+/agent/investigations/{jobId}/review` `{approved, feedback}`: approve → `saveResult`, `done`; reject → back in the
+queue, `InvestigationAgent.revise` adds the feedback to the same conversation (`AgentRun.messages`) and the loop
+runs again → `awaitingApproval`; after `MAX_REVIEW_ROUNDS` (3, `agentConfig.py`) rejections → `rejected`, trace
+in `audit_log` with status `rejected` (actionType still `AGENT_RUN_FAILED`). Decisions in `AgentRun.reviews` and
+`runDetails["reviews"]`. Without the flag nothing changed. Tests: `tests/agent/testHumanApproval.py` (9, no model);
+real loop `testRejectedDraftIsFixedThenApproved` in `testAgentWithModel.py` (marker `agent`, **never run**, ask first).
+Demo commands: `documentation/CHEATSHEET.md` section 4.
+
+**MCP server (2026-11-27) — works.** `POST /mcp` speaks MCP (JSON-RPC, Streamable HTTP, JSON answers only, no
+SSE; `GET /mcp` is 405 on purpose) and exposes the agent's 10 lookup tools from `TOOL_REGISTRY` through
+`LookupTools.callTool`, on the agent's read-only MySQL account. Methods: `initialize`, `ping`, `tools/list`,
+`tools/call`; notifications get 202. Shortcuts for `/docs`: `GET /mcp/tools`, `POST /mcp/tools/{toolName}`.
+Written by hand, no `mcp` package. Verified: 17 tests in `tests/mcp/testMcpRoutes.py`, plus a live curl against
+uvicorn (initialize, notification 202, `getComplaint` CMP001 on the course data, GET 405). **Not tried yet: a real
+MCP client** (`claude mcp add`, MCP Inspector) and `searchPolicies` through MCP (OpenAI). Usage:
+`documentation/MCP_CHEATSHEET.md` (gitignored folder, like `CHEATSHEET.md`).
 Not done: Exercise 3.3.1 transactions (`ComplaintStatusHistoryService` still commits by itself), GET one complaint,
 customer complaint history, PATCH status route, "analyst must have the Analyst role" (`EmployeeService.isAnalyst`
 exists, unused), escalation indicators.
@@ -170,7 +188,9 @@ Needs `app/secrets/.env.dev` (variable names in `app/secrets/.env.example`: `DB_
 ```bash
 cd app
 ../.venv/bin/uvicorn app:app --reload               # add --no-access-log to keep only the JSON log lines
-../.venv/bin/python -m pytest                       # normal suite (202), no models; DB tests SKIP if MySQL is down
+../.venv/bin/python -m pytest                       # normal suite (361), no models; DB tests SKIP if MySQL is down
+../.venv/bin/python -m pytest tests/mcp             # MCP server only (17)
+claude mcp add --transport http banking-complaints http://localhost:8000/mcp   # connect Claude Code to the running app
 ../.venv/bin/python -m pytest -m rag                # RAG with real models + OpenAI: ASK the user first
 ../.venv/bin/python -m pytest -m rag tests/rag/testRetrieval.py -s   # retrieval report (OpenAI, ask first)
 ../.venv/bin/python -m pytest -m agent tests/agent/testAgentWithModel.py -k "local and CMP001"   # real agent run: ASK first
@@ -199,6 +219,10 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
   `testToolBoundaries.py`). `ToolService` only passes calls on; rules live in the entity services. The agent reads
   through its own MySQL account (`agentEngine`), so MySQL refuses writes and personal columns even if code goes wrong.
   Behaviour tests still use the normal test session: a second connection can't see the rolled-back fake data.
+- **MCP server is another interface layer**: `api/mcpRoutes.py` → `mcp/mcpServer.py` (protocol only, plain
+  functions) → `LookupTools` from `dependencies.getMcpTools`. A new tool goes in `TOOL_REGISTRY` + `LookupTools`;
+  MCP picks it up with no change. Tool failures are `isError: true` results (the ToolError JSON), only broken
+  messages get JSON-RPC errors. `getMcpTools` keeps the loaded policy funnel in `mcpPolicyFunnel`, like AgentService.
 - **Models**: attributes camelCase, columns snake_case via `mapped_column("snake_name", ...)`. Enum columns are
   `SqlEnum(X, values_callable=getValues, native_enum=False, length=N)` (the DB stores plain VARCHAR values).
 - **Tests**: no copied fake repository classes. Tests use the real repositories on MySQL with made-up rows
@@ -255,14 +279,12 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
 
 ## 6. Next steps
 
-1. **Commit the CI work** on `sprint-2` in small commits (style: short imperative subject, optional one-line body,
-   `Co-Authored-By` trailer): the CI files, `app/requirements.txt`, `seedCiDatabase.py`, `testRagWithoutKey.py`,
-   `.gitignore`, `HANDOFF.md`. Ask first about: the debug print `Chunk id: …` in `load_or_build_chunks` (committed
-   with the split, it came from the user's old file), `testRetrieval.py`, `test_case.md`, `app/tests/test_case.py`
-   (empty), `specs/agent/`.
-2. **Push and open the PR**: `git push -u origin sprint-2`, `gh pr create --base main --head sprint-2`, watch with
-   `gh pr checks --watch`. First real CI run: likely trouble spots are the MySQL health check, the CPU torch install
-   and the first Hugging Face download. Check `pytest -rs` shows **no skipped DB tests**.
+1. **MCP server + approval loop (committed 2026-12-09)**: push `sprint-2` and open a PR to `main` when the user
+   says so. With the user's OK, run `pytest -m agent tests/agent/testAgentWithModel.py -k "Rejected and openai"`
+   once to see a real revision. Then try a real client: `claude mcp add ...` (section 3) or the MCP Inspector.
+2. **Check CI on `main`**: PR #4 was merged 2026-11-24; look at the Actions tab for the first real Tests run
+   (likely trouble: MySQL health check, CPU torch install, first Hugging Face download). `pytest -rs` must show
+   **no skipped DB tests**. Still open: the debug print `Chunk id: …` in `load_or_build_chunks`.
 3. **With the user's OK**: `pytest -m rag` once to confirm the split didn't change behaviour (look for
    `bi_encoder: 78 already stored, embedding 0`), and the first `testRetrieval.py` run.
 4. **The user applies `app/database/agentAccess.sql`**, then run `pytest tests/agent/testAgentDatabaseAccess.py`:
@@ -297,6 +319,13 @@ Exercise 2.4.1: `cd deliverables/complaint_analysis && ../../.venv/bin/python co
 - Stop `uvicorn` with Ctrl+C, never Ctrl+Z (a suspended server keeps the port but never answers; fix with `fg`).
   Stopping it while a RAG job runs waits for the job. Importing `app.py` pulls in torch (~3 s), no model loads.
 - In zsh, `echo ===TEXT` fails (`=` expansion); a loop over `"a b"` passes one argument.
+- **`app/mcp/` has the same name as the official `mcp` package** (not installed). The app's folders have no
+  `__init__.py`, so if anything installs that package (e.g. `langchain-mcp-adapters`), Python picks the package over
+  our folder and `from mcp import mcpServer` fails at startup. Fix: rename the folder (e.g. `mcpServer/`).
+- MCP has no auth, like the rest of the API: run it on localhost only. No `Origin` check either (browsers can't
+  post JSON cross-site without a CORS preflight, which the app doesn't allow).
+- Commit messages need a **blank line** after the subject, or `git log --oneline` shows the body as the subject
+  (happened 2026-11-24, fixed before pushing).
 
 **Database and models**
 - The course DB is **not** the `data-model.md` schema: it uses `priority` (not `urgency`), `new_status`,

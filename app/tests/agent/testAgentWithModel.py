@@ -80,3 +80,28 @@ def testAgentDraftsAndSavesARecommendation(dbSession, provider, complaintId):
     saved = dbSession.get(Recommendation, job.result.recommendationId)
     assert saved.recommendationText.startswith("[System-generated DRAFT")
     assert 0 <= saved.confidenceScore <= 100
+
+
+@pytest.mark.parametrize("provider", ["local", "openai"])
+def testRejectedDraftIsFixedThenApproved(dbSession, provider):
+    # the human approval loop with the real model: draft -> rejected with feedback -> new draft -> approved
+    agentService = AgentService(openToolSession=lambda: Session(agentEngine),
+                                openAppSession=lambda: dbSession,
+                                buildTools=buildLookupTools,
+                                buildRecommendationService=buildRecommendationService,
+                                budget=UsageBudget(agentConfig.OPENAI_USAGE_FILE,
+                                                   agentConfig.DAILY_OPENAI_BUDGET_USD))
+    job = agentService.startInvestigationAndWait("CMP001", "EMP001", provider, requireApproval=True)
+    assert job.status == "awaitingApproval", job.error
+    firstDraft = job.run.draft.recommendationText
+
+    agentService.reviewJob(job.jobId, approved=False,
+                           feedback="Say which fee and which transaction you looked at, with their ids.")
+    agentService.executor.shutdown(wait=True)
+    saveTrace(job)
+    assert job.status == "awaitingApproval", job.error
+    assert job.run.draft.recommendationText != firstDraft
+
+    agentService.reviewJob(job.jobId, approved=True)
+    assert job.status == "done"
+    assert len(job.run.reviews) == 2
