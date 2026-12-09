@@ -2,6 +2,11 @@
 # POST /agent/investigations gets a job id straight away (202), GET /agent/investigations/{jobId} shows the job.
 # One worker = one run at a time, the others wait in the queue (at most MAX_QUEUED_JOBS).
 # Jobs live in memory: a restart loses them (the saved recommendations stay in the database).
+#
+# Human approval (requireApproval=True): the job stops at "awaitingApproval" with the draft, nothing saved.
+#   reviewJob(approved=True)              -> the draft is saved, status "done"
+#   reviewJob(approved=False, feedback)   -> the agent fixes the draft in the worker thread, then "awaitingApproval" again
+#   rejected MAX_REVIEW_ROUNDS times      -> status "rejected", nothing saved (the trace goes in audit_log)
 import logging
 import time
 import uuid
@@ -11,7 +16,7 @@ from typing import Callable
 
 from agent import agentConfig
 from agent.usageBudget import UsageBudget, worstCaseRunCost
-from errors import AgentBudgetExceededError, AgentJobNotFoundError
+from errors import AgentBudgetExceededError, AgentJobNotFoundError, AgentJobNotAwaitingApprovalError, InvalidInputError
 
 logger = logging.getLogger("complaintApi")
 
@@ -39,6 +44,10 @@ class AgentJob:
     error: str | None = None
     # the audit_log row holding this run's trace, set when the run is over (done or failed)
     auditId: int | None = None
+    # True: the draft waits for a human (reviewJob) before it is saved
+    requireApproval: bool = False
+    # when the job started running, the total time of a job counts its revisions too
+    startedAt: float = 0.0
 
 
 class AgentService:
@@ -55,27 +64,28 @@ class AgentService:
         # the RAG funnel of searchPolicies, loaded by the first search and kept for the next runs
         self.policyFunnel = None
 
-    def createJob(self, complaintId:str, analystId:str, provider:str, correlationId:str):
+    def createJob(self, complaintId:str, analystId:str, provider:str, correlationId:str, requireApproval:bool = False):
         waiting = [job for job in self.jobs.values() if job.status in ("queued", "running")]
         if len(waiting) >= agentConfig.MAX_QUEUED_JOBS:
             raise AgentBudgetExceededError(f"{len(waiting)} investigations are already waiting, try again later")
         self.checkDailyBudget(provider)
 
         job = AgentJob(jobId=str(uuid.uuid4()), complaintId=complaintId, analystId=analystId,
-                       provider=provider, correlationId=correlationId)
+                       provider=provider, correlationId=correlationId, requireApproval=requireApproval)
         self.jobs[job.jobId] = job
         self.logJob(job, "Agent job queued", time.perf_counter())
         return job
 
-    def startInvestigation(self, complaintId:str, analystId:str, provider:str, correlationId:str = "unknown"):
-        job = self.createJob(complaintId, analystId, provider, correlationId)
+    def startInvestigation(self, complaintId:str, analystId:str, provider:str, correlationId:str = "unknown",
+                           requireApproval:bool = False):
+        job = self.createJob(complaintId, analystId, provider, correlationId, requireApproval)
         # returns straight away, the job runs in the worker thread
         self.executor.submit(self.runJob, job)
         return job
 
     def startInvestigationAndWait(self, complaintId:str, analystId:str, provider:str, correlationId:str = "unknown",
-                                  timeoutSeconds:float | None = None):
-        job = self.createJob(complaintId, analystId, provider, correlationId)
+                                  timeoutSeconds:float | None = None, requireApproval:bool = False):
+        job = self.createJob(complaintId, analystId, provider, correlationId, requireApproval)
         future = self.executor.submit(self.runJob, job)
         try:
             # same queue as startInvestigation, this request just waits for its job to finish
@@ -100,13 +110,20 @@ class AgentService:
 
     def runJob(self, job:AgentJob):
         # imported here and not at the top: langchain and the providers load only when an agent runs
-        from agent.investigationAgent import AgentRun, AgentStopped, InvestigationAgent, buildChatModel
+        from agent.investigationAgent import AgentRun
 
-        start = time.perf_counter()
-        job.status = "running"
+        job.startedAt = time.perf_counter()
         job.run = AgentRun(complaintId=job.complaintId, provider=job.provider,
                            model=agentConfig.PROVIDER_MODELS[job.provider])
-        self.logJob(job, "Agent job started", start)
+        self.logJob(job, "Agent job started", job.startedAt)
+        self.runAgent(job)
+
+    def runAgent(self, job:AgentJob, feedback:str | None = None):
+        # feedback None: the first draft. Otherwise: fix the rejected draft with the human's feedback
+        from agent.investigationAgent import AgentStopped, InvestigationAgent, buildChatModel
+
+        start = job.startedAt
+        job.status = "running"
         try:
             # checked again: other runs may have used the budget while this one waited
             self.checkDailyBudget(job.provider)
@@ -114,13 +131,21 @@ class AgentService:
                 tools = self.buildTools(toolSession, self.policyFunnel)
                 try:
                     agent = InvestigationAgent(tools, buildChatModel(job.provider), job.provider, self.budget)
-                    agent.investigate(job.run)
+                    if feedback is None:
+                        agent.investigate(job.run)
+                    else:
+                        agent.revise(job.run, feedback)
                 finally:
                     self.policyFunnel = tools.toolService.policyFunnel
 
-            self.saveResult(job, start)
-            self.logJob(job, "Agent job done", start, outcome="success",
-                        recommendationId=job.result.recommendationId)
+            if job.requireApproval:
+                # nothing saved yet: the human decides with reviewJob
+                job.status = "awaitingApproval"
+                self.logJob(job, "Agent job waiting for approval", start)
+            else:
+                self.saveResult(job, start)
+                self.logJob(job, "Agent job done", start, outcome="success",
+                            recommendationId=job.result.recommendationId)
         except (AgentStopped, AgentBudgetExceededError) as e:
             job.error = str(e)
             job.status = "failed"
@@ -135,6 +160,37 @@ class AgentService:
 
         if job.status == "failed":
             self.saveFailedRun(job, start)
+
+    # ===== HUMAN APPROVAL =====
+
+    def reviewJob(self, jobId:str, approved:bool, feedback:str | None = None):
+        job = self.getJob(jobId)
+        if job.status != "awaitingApproval":
+            raise AgentJobNotAwaitingApprovalError(f"Agent job {jobId} is {job.status}, there is no draft to review")
+        if not approved and not feedback:
+            # the agent can't fix the draft without knowing what is wrong
+            raise InvalidInputError("Say what to change in feedback when you reject the draft")
+
+        job.run.reviews.append({"round": len(job.run.reviews) + 1, "approved": approved, "feedback": feedback})
+
+        if approved:
+            self.saveResult(job, job.startedAt)
+            self.logJob(job, "Agent job approved and done", job.startedAt, outcome="success",
+                        recommendationId=job.result.recommendationId)
+            return job
+
+        if len(job.run.reviews) >= agentConfig.MAX_REVIEW_ROUNDS:
+            job.status = "rejected"
+            job.error = f"The draft was rejected {len(job.run.reviews)} times, nothing was saved"
+            self.logJob(job, "Agent job rejected", job.startedAt, outcome="failure")
+            self.saveFailedRun(job, job.startedAt, "rejected")
+            return job
+
+        # back in the queue: the worker gives the feedback to the agent, then the job waits for approval again
+        job.status = "queued"
+        self.logJob(job, "Agent job sent back to the agent", job.startedAt)
+        self.executor.submit(self.runAgent, job, feedback)
+        return job
 
     def saveResult(self, job:AgentJob, start:float):
         with self.openAppSession() as appSession:
@@ -153,12 +209,12 @@ class AgentService:
             job.auditId = auditLog.auditId
         job.status = "done"
 
-    def saveFailedRun(self, job:AgentJob, start:float):
-        # a failed run keeps its trace too, so a reviewer can see why it stopped and what it cost
+    def saveFailedRun(self, job:AgentJob, start:float, status:str = "failed"):
+        # a failed (or rejected) run keeps its trace too, so a reviewer can see why it stopped and what it cost
         try:
             with self.openAppSession() as appSession:
                 auditLog = self.buildRecommendationService(appSession).saveFailedRun(
-                    job.complaintId, job.analystId, self.runDetails(job, start, "failed"))
+                    job.complaintId, job.analystId, self.runDetails(job, start, status))
                 job.auditId = auditLog.auditId
         except Exception as e:
             # the job is already failed, only the log line says the trace couldn't be saved
@@ -183,6 +239,8 @@ class AgentService:
             "costUsd": round(run.costUsd, 6) if run else 0,
             "totalSeconds": round(time.perf_counter() - start, 1),
             "trace": [asdict(step) for step in run.trace] if run else [],
+            # the human's decisions, empty when the run didn't need approval
+            "reviews": run.reviews if run else [],
         }
 
     def logJob(self, job:AgentJob, message:str, start:float, level:int = logging.INFO,

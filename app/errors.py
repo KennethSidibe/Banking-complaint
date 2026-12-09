@@ -52,6 +52,11 @@ class AgentJobNotFoundError(AppError):
     code = "AGENT_JOB_NOT_FOUND"
     statusCode = 404
 
+# the job has no draft waiting for a human (still running, already done, failed or rejected)
+class AgentJobNotAwaitingApprovalError(AppError):
+    code = "AGENT_JOB_NOT_AWAITING_APPROVAL"
+    statusCode = 409
+
 # only an analyst can have an investigation, so only an analyst can ask the agent for a draft
 class NotAnAnalystError(AppError):
     code = "NOT_AN_ANALYST"
